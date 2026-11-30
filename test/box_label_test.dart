@@ -23,6 +23,7 @@ void main() {
       final box = Box.fromJson(sampleBox);
       const inch = PdfPageFormat.inch;
       for (final format in [
+        labelPageFormat,
         PdfPageFormat.letter,
         PdfPageFormat.a4,
         const PdfPageFormat(4 * inch, 6 * inch, marginAll: 0.125 * inch),
@@ -32,12 +33,10 @@ void main() {
       }
     });
 
-    test('still makes a PDF when the category name has letters the label font lacks', () async {
-      final box = Box.fromJson({
-        ...sampleBox,
-        'category': {'id': 1, 'name': 'Noël 🎄 Ёлка and a very long category name that runs on', 'symbol': '🎄'},
-      });
-      await expectPdf(box, PdfPageFormat.letter);
+    test('prints on a 2.25" x 1.25" portrait label by default', () {
+      expect(labelPageFormat.width, closeTo(1.25 * PdfPageFormat.inch, 0.01));
+      expect(labelPageFormat.height, closeTo(2.25 * PdfPageFormat.inch, 0.01));
+      expect(labelPageFormat.height > labelPageFormat.width, isTrue);
     });
   });
 }

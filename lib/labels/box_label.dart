@@ -12,6 +12,14 @@ import '../models/box.dart';
 /// page both show this code, and the scanner reads it back with boxIdFromCode in scanner_page.dart.
 String labelCode(int boxId) => 'IMP-$boxId';
 
+/// The size of a printed box label: 2.25 by 1.25 inches, printed portrait (1.25" wide, 2.25" tall), with a
+/// 1/16" margin so nothing touches the edge.
+const labelPageFormat = PdfPageFormat(
+  1.25 * PdfPageFormat.inch,
+  2.25 * PdfPageFormat.inch,
+  marginAll: 0.0625 * PdfPageFormat.inch,
+);
+
 /// Opens the tablet's print dialog with [box]'s label. The Box page's Print label and New Box's Save and print label
 /// both call this, from where those pages are opened (openBox and BoxesScreen).
 ///
@@ -24,7 +32,10 @@ Future<void> printBoxLabel(Box box, {ScaffoldMessengerState? messenger}) async {
   try {
     await Printing.layoutPdf(
       name: labelCode(box.id),
-      onLayout: (format) => buildBoxLabel(box, format: format),
+      format: labelPageFormat,
+      // The label is always 1.25" wide by 2.25" tall, whatever paper the dialog starts on
+      dynamicLayout: false,
+      onLayout: (_) => buildBoxLabel(box),
     );
   } catch (e) {
     debugPrint('The label for box ${box.id} did not print: $e');
@@ -34,12 +45,12 @@ Future<void> printBoxLabel(Box box, {ScaffoldMessengerState? messenger}) async {
   }
 }
 
-/// A one-page PDF label for [box]: a QR code holding `IMP-<box number>`, then `#<box number>` and the category in
-/// large text, centered on the page.
+/// A one-page PDF label for [box]: a QR code holding `IMP-<box number>`, then `#<box number>` in large text, centered
+/// on the page. The category isn't printed.
 ///
-/// [format] is the page size the print dialog picked. Everything is sized from the page, so the same label fits a
-/// letter sheet or a small label once the store's printer is known.
-Future<Uint8List> buildBoxLabel(Box box, {PdfPageFormat format = PdfPageFormat.letter}) {
+/// [format] defaults to [labelPageFormat], the 2.25" x 1.25" portrait label. Everything is sized from the page, so
+/// the label still fits if another size is passed in.
+Future<Uint8List> buildBoxLabel(Box box, {PdfPageFormat format = labelPageFormat}) {
   final doc = pw.Document(title: 'Box #${box.id} label', creator: 'IMP');
   doc.addPage(pw.Page(pageFormat: format, build: (_) => _label(box, format)));
   return doc.save();
@@ -49,9 +60,15 @@ pw.Widget _label(Box box, PdfPageFormat format) {
   // A label roll has no fixed height, so the width decides the size there
   final height = format.availableHeight.isFinite ? format.availableHeight : format.availableWidth;
   final side = math.min(format.availableWidth, height);
-  final qr = side * 0.6;
+  // On a tall (portrait) label the QR code fills the width and the text goes below it, using at most 65% of the
+  // height so the box number still fits. On a square or wide page it stays at 60% of the short side.
+  final qr = height > format.availableWidth ? math.min(format.availableWidth, height * 0.65) : side * 0.6;
+  // The box number is large (about 24 pt on the 2.25" x 1.25" label). A long number gets a smaller size so it stays
+  // as wide as the page and the QR code keeps its size. Each character of the bold font is under 0.6 of the font size.
+  final number = '#${box.id}';
+  final numberSize = math.min(side * 0.3, format.availableWidth / (number.length * 0.6));
 
-  // FittedBox shrinks the whole label if a long category name would run off the page. It never enlarges it.
+  // FittedBox shrinks the whole label if it would still run off the page. It never enlarges it.
   return pw.Center(
     child: pw.FittedBox(
       fit: pw.BoxFit.scaleDown,
@@ -66,17 +83,9 @@ pw.Widget _label(Box box, PdfPageFormat format) {
             drawText: false,
           ),
           pw.SizedBox(height: side * 0.04),
-          pw.Text('#${box.id}', style: pw.TextStyle(fontSize: side * 0.16, fontWeight: pw.FontWeight.bold)),
-          pw.Text(_printable(box.category.name), style: pw.TextStyle(fontSize: side * 0.08)),
+          pw.Text(number, style: pw.TextStyle(fontSize: numberSize, fontWeight: pw.FontWeight.bold)),
         ],
       ),
     ),
   );
-}
-
-/// The PDF's built-in font only has Latin letters (no emoji, for example), so other characters are left out
-/// instead of breaking the label. The category symbol isn't printed for the same reason.
-String _printable(String text) {
-  final kept = text.runes.where((r) => (r >= 0x20 && r <= 0x7E) || (r >= 0xA0 && r <= 0xFF));
-  return String.fromCharCodes(kept).trim();
 }
