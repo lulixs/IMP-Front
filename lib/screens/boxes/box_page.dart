@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../api/api_exception.dart';
+import '../../labels/box_label.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 
@@ -23,7 +25,7 @@ class BoxPage extends StatefulWidget {
   /// Called after the employee confirms Delete box. Connect deletes the box and leaves the page.
   final Future<void> Function() onDelete;
 
-  /// Called when Print label is tapped. Labels are built in week 13, and plugged in where openBox opens this page.
+  /// Called when Print label is tapped. openBox, which opens this page, prints the label with printBoxLabel.
   final VoidCallback onPrint;
 
   const BoxPage({
@@ -318,12 +320,14 @@ class _BoxPageState extends State<BoxPage> {
                 ),
                 const Spacer(),
 
-                // print button
+                // print button, then the box's QR code like wireframe 06a
                 OutlinedButton.icon(
                   onPressed: widget.onPrint,
                   icon: const Icon(Icons.print),
                   label: const Text('Print label'),
                 ),
+                const SizedBox(width: 14),
+                _QrCard(boxId: widget.box.id),
               ],
             ),
           ),
@@ -819,6 +823,41 @@ class _TimerPopup extends StatelessWidget {
         SecondaryButton('Keep $since', expand: false, onPressed: () => Navigator.of(context).pop(false)),
         PrimaryButton('Reset to today', expand: false, onPressed: () => Navigator.of(context).pop(true)),
       ],
+    );
+  }
+}
+
+/// The box's QR code and number in the header (06a). It holds the same code as the printed label, so the scanner
+/// can read it straight off another tablet's screen.
+class _QrCard extends StatelessWidget {
+  final int boxId;
+
+  const _QrCard({required this.boxId});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 104,
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          QrImageView(
+            data: labelCode(boxId),
+            size: 86,
+            padding: EdgeInsets.zero,
+            backgroundColor: AppColors.card,
+            semanticsLabel: 'QR code ${labelCode(boxId)}',
+          ),
+          const SizedBox(height: 3),
+          Text('#$boxId', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+        ],
+      ),
     );
   }
 }
