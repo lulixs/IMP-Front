@@ -12,6 +12,10 @@ import '../models/box.dart';
 /// page both show this code, and the scanner reads it back with boxIdFromCode in scanner_page.dart.
 String labelCode(int boxId) => 'IMP-$boxId';
 
+/// The box number printed under the QR code, with at least four digits: `#0012` for box 12, `#12345` for box 12345.
+/// Only the printed text is padded. The QR code still holds `IMP-12`.
+String labelNumber(int boxId) => '#${boxId.toString().padLeft(4, '0')}';
+
 /// The size of a printed box label: 2.25 by 1.25 inches, printed portrait (1.25" wide, 2.25" tall), with a
 /// 1/16" margin so nothing touches the edge.
 const labelPageFormat = PdfPageFormat(
@@ -45,7 +49,7 @@ Future<void> printBoxLabel(Box box, {ScaffoldMessengerState? messenger}) async {
   }
 }
 
-/// A one-page PDF label for [box]: a QR code holding `IMP-<box number>`, then `#<box number>` in large text, centered
+/// A one-page PDF label for [box]: a QR code holding `IMP-<box number>`, then the box number in large text (`#0012`), centered
 /// on the page. The category isn't printed.
 ///
 /// [format] defaults to [labelPageFormat], the 2.25" x 1.25" portrait label. Everything is sized from the page, so
@@ -63,9 +67,10 @@ pw.Widget _label(Box box, PdfPageFormat format) {
   // On a tall (portrait) label the QR code fills the width and the text goes below it, using at most 65% of the
   // height so the box number still fits. On a square or wide page it stays at 60% of the short side.
   final qr = height > format.availableWidth ? math.min(format.availableWidth, height * 0.65) : side * 0.6;
-  // The box number is large (about 24 pt on the 2.25" x 1.25" label). A long number gets a smaller size so it stays
-  // as wide as the page and the QR code keeps its size. Each character of the bold font is under 0.6 of the font size.
-  final number = '#${box.id}';
+  // The box number is large (about 24 pt on the 2.25" x 1.25" label), with at least four digits (#0012). A longer
+  // number gets a smaller size so it stays as wide as the page and the QR code keeps its size. Each character of the
+  // bold font is under 0.6 of the font size.
+  final number = labelNumber(box.id);
   final numberSize = math.min(side * 0.3, format.availableWidth / (number.length * 0.6));
 
   // FittedBox shrinks the whole label if it would still run off the page. It never enlarges it.

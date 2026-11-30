@@ -13,6 +13,13 @@ void main() {
     }
   });
 
+  test('The printed box number has at least four digits', () {
+    expect(labelNumber(12), '#0012');
+    expect(labelNumber(1), '#0001');
+    expect(labelNumber(6789), '#6789');
+    expect(labelNumber(12345), '#12345');
+  });
+
   group('buildBoxLabel', () {
     Future<void> expectPdf(Box box, PdfPageFormat format) async {
       final bytes = await buildBoxLabel(box, format: format);
