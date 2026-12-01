@@ -23,7 +23,7 @@ class NewBoxScreen extends StatefulWidget {
   final List<Building> buildings;
 
   /// Called with the saved box when Save and print label is tapped, before the new box opens.
-  /// Labels are built in week 13. Plug printing in where this screen is opened.
+  /// BoxesScreen, which opens this screen, prints the label with printBoxLabel.
   final void Function(Box box) onPrint;
 
   const NewBoxScreen({

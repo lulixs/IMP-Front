@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
+import 'labels/box_label.dart';
 import 'models/box.dart';
 import 'models/building.dart';
 import 'models/category.dart';
@@ -26,10 +27,11 @@ void main() {
       box: box,
       categories: categories,
       buildings: buildings,
-      // Stand-ins until Connect plugs in the server (week 12). They print to the terminal.
+      // Save and Delete are stand-ins with no server. They print to the terminal.
       onSave: (changes) async => debugPrint('Save: ${changes.toJson()}'),
       onDelete: () async => debugPrint('Delete box ${box.id}'),
-      onPrint: () => debugPrint('Print label for box ${box.id}'),
+      // Print label opens the real print dialog, so labels can be tried without the backend
+      onPrint: () => printBoxLabel(box),
     ),
   ));
 }

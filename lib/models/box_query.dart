@@ -41,7 +41,7 @@ class BoxQuery {
 
   /// `/api/boxes` with the filters that are set. Uri escapes the typed text, so "#67" or "&" can't break the address.
   String get path {
-    final text = search.trim();
+    final text = _withoutLeadingZeros(search.trim());
     final params = <String, String>{
       if (text.isNotEmpty) 'search': text,
       if (categoryId != null) 'categoryId': '$categoryId',
@@ -50,5 +50,13 @@ class BoxQuery {
       'sort': sort == BoxSort.newest ? 'newest' : 'oldest',
     };
     return Uri(path: '/api/boxes', queryParameters: params).toString();
+  }
+
+  /// A box number typed with leading zeros, such as "0012" or "#0012", becomes "12" or "#12", so it finds box 12.
+  /// Any other text is left as it was. All zeros keeps one zero.
+  static String _withoutLeadingZeros(String text) {
+    final match = RegExp(r'^(#?)0+(\d)').firstMatch(text);
+    if (match == null || !RegExp(r'^#?\d+$').hasMatch(text)) return text;
+    return match.group(1)! + text.substring(match.end - 1);
   }
 }

@@ -8,15 +8,18 @@ import 'package:imp_app/models/category.dart';
 import 'package:imp_app/screens/boxes/box_page.dart';
 import 'package:imp_app/screens/boxes/sample_box.dart';
 import 'package:imp_app/theme.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 void main() {
   // What the page handed to its callbacks, so each test can check them.
   late List<BoxChanges> saved;
   late int deletes;
+  late int prints;
 
   setUp(() {
     saved = [];
     deletes = 0;
+    prints = 0;
   });
 
   // The sample box, with any fields changed for one test.
@@ -31,7 +34,7 @@ void main() {
       buildings: [for (final b in sampleBuildings) Building.fromJson(b)],
       onSave: onSave ?? (changes) async => saved.add(changes),
       onDelete: () async => deletes++,
-      onPrint: () {},
+      onPrint: () => prints++,
     );
   }
 
@@ -47,6 +50,17 @@ void main() {
   FilledButton saveButton(WidgetTester tester) {
     return tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save changes'));
   }
+
+  testWidgets('The header shows the box\'s QR code and number, and Print label calls onPrint', (tester) async {
+    await show(tester, page(sample()));
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.bySemanticsLabel('QR code IMP-6789'), findsOneWidget);
+    expect(find.text('#6789'), findsOneWidget);
+
+    await tester.tap(find.text('Print label'));
+    await tester.pump();
+    expect(prints, 1);
+  });
 
   testWidgets('Save changes stays gray until an edit, and goes gray again when undone', (tester) async {
     await show(tester, page(sample()));
