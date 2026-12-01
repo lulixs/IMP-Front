@@ -18,6 +18,7 @@ import 'new_box_screen.dart';
 /// - Each time BoxesPage reports a new search or filter, it sends `GET /api/boxes` again. A slow answer to an
 ///   older search is thrown away, so it can't replace the rows for the newest one.
 /// - A row opens the Box page with openBox. The + button opens New Box, and the new box's page opens when it is saved.
+///   A category added from New Box shows up in the category filter right away.
 ///   The list reloads when the Box page closes, since the box may have changed.
 class BoxesScreen extends StatefulWidget {
   final ApiClient api;
@@ -154,6 +155,11 @@ class _BoxesScreenState extends State<BoxesScreen> {
           api: widget.api,
           categories: _categories,
           buildings: _buildings,
+          // A category added from New Box also goes in the filter here, in name order
+          onCategoryAdded: (category) => setState(() {
+            _categories = [..._categories, category]
+              ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          }),
           // Labels are built in week 13. Plug printing in here, where New Box is opened.
           onPrint: (box) => messenger.showSnackBar(
             const SnackBar(content: Text('Printing labels is not built yet.')),
