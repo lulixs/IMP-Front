@@ -5,8 +5,9 @@ class ApiException implements Exception {
   final String screen;
   final int? statusCode;
   final String? code;
+  final Map<String, dynamic>? details;
 
-  ApiException(this.message, {required this.screen, this.statusCode, this.code});
+  ApiException(this.message, {required this.screen, this.statusCode, this.code, this.details});
 
   // Replaces Dart's default exception with fixed exception message
   @override

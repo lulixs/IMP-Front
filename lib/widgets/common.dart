@@ -209,11 +209,14 @@ Future<bool> showConfirmPopup(
               const SizedBox(height: 14),
               Text(message, style: const TextStyle(fontSize: 14, height: 1.5)),
               const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              // Wrap instead of Row: with a long label or large system text, the buttons go onto two lines
+              // instead of overflowing the popup.
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 10,
+                runSpacing: 10,
                 children: [
                   SecondaryButton('Cancel', expand: false, onPressed: () => Navigator.of(context).pop(false)),
-                  const SizedBox(width: 10),
                   PrimaryButton(confirmLabel, expand: false, onPressed: () => Navigator.of(context).pop(true)),
                 ],
               ),
