@@ -52,6 +52,8 @@ class DashboardView extends StatelessWidget {
         ),
         Expanded(
           child: SingleChildScrollView(
+            // Always scrollable, so pull to refresh works even when the cards fit on the screen
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
