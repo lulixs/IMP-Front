@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../api/api_client.dart';
 import '../../api/api_exception.dart';
 import '../../api/api_scope.dart';
+import '../../labels/box_label.dart';
 import '../../models/box.dart';
 import '../../models/building.dart';
 import '../../models/category.dart';
@@ -95,8 +96,7 @@ Future<OpenBoxResult> openBox(
       box: ready.box,
       categories: ready.categories,
       buildings: ready.buildings,
-      // Labels are built in week 13. Plug printing in here, where the Box page is opened.
-      onPrint: () => messenger?.showSnackBar(const SnackBar(content: Text('Printing labels is not built yet.'))),
+      onPrint: (box) => printBoxLabel(box, messenger: messenger),
     ),
   );
   if (replace) {

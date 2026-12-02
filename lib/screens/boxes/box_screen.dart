@@ -16,6 +16,7 @@ import 'box_page.dart';
 ///   On 409 it reloads the box, so the page shows what the other tablet saved, and the page shows the server's
 ///   sentence. On 404 it goes back to the screen that opened the box.
 /// - Delete box sends `DELETE /api/boxes/{id}`, then goes back.
+/// - Print label calls [onPrint] with the box as the server last sent it, so the label shows what is saved.
 ///
 /// A loading wheel covers the page while it waits for the server.
 class BoxScreen extends StatefulWidget {
@@ -23,7 +24,7 @@ class BoxScreen extends StatefulWidget {
   final Box box;
   final List<Category> categories;
   final List<Building> buildings;
-  final VoidCallback onPrint;
+  final void Function(Box box) onPrint;
 
   const BoxScreen({
     super.key,
@@ -124,7 +125,7 @@ class _BoxScreenState extends State<BoxScreen> {
           buildings: widget.buildings,
           onSave: _save,
           onDelete: _delete,
-          onPrint: widget.onPrint,
+          onPrint: () => widget.onPrint(_box),
         ),
         // The loading wheel, which also stops taps until the server answers
         if (_waiting) ...[

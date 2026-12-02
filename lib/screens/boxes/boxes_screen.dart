@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
 import '../../api/api_exception.dart';
+import '../../labels/box_label.dart';
 import '../../models/box.dart';
 import '../../models/box_query.dart';
 import '../../models/building.dart';
@@ -155,15 +156,13 @@ class _BoxesScreenState extends State<BoxesScreen> {
           api: widget.api,
           categories: _categories,
           buildings: _buildings,
+          buildings: _buildings,
           // A category added from New Box also goes in the filter here, in name order
           onCategoryAdded: (category) => setState(() {
             _categories = [..._categories, category]
               ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
           }),
-          // Labels are built in week 13. Plug printing in here, where New Box is opened.
-          onPrint: (box) => messenger.showSnackBar(
-            const SnackBar(content: Text('Printing labels is not built yet.')),
-          ),
+          onPrint: (box) => printBoxLabel(box, messenger: messenger),
         ),
       ),
     );

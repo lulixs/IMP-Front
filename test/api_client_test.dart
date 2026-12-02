@@ -110,6 +110,26 @@ void main() {
     }
   });
 
+  test('An error reply keeps its details', () async {
+    final api = ApiClient(
+      client: MockClient(
+        (request) async => http.Response(
+          '{"error":"Boxes still use this building.","details":{"boxes":[{"id":7,"isDeleted":false}]}}',
+          409,
+        ),
+      ),
+    );
+
+    try {
+      await api.get('/api/dashboard', screen: 'Test');
+      fail('Expected an ApiException');
+    } on ApiException catch (e) {
+      expect(e.message, "Boxes still use this building.");
+      expect(e.statusCode, 409);
+      expect(e.details, {'boxes': [{'id': 7, 'isDeleted': false}]});
+    }
+  });
+
   test('An error reply with no body falls back to ApiClient\'s own sentence', () async {
     final api = ApiClient(
       client: MockClient((request) async => http.Response('', 500)),
@@ -121,6 +141,7 @@ void main() {
     } on ApiException catch (e) {
       expect(e.message, 'There is an issue with the server (error 500).');
       expect(e.code, isNull);
+      expect(e.details, isNull);
     }
   });
 

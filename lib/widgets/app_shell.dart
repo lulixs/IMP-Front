@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-
 import '../api/api_exception.dart';
 import '../api/api_scope.dart';
 import '../screens/boxes/boxes_screen.dart';
 import '../screens/categories/categories_screen.dart';
+import '../screens/buildings/buildings_screen.dart';
 import '../screens/dashboard/dashboard_page.dart';
 import '../screens/login/master_login_page.dart';
 import '../screens/scanner/scanner_page.dart';
@@ -95,7 +95,7 @@ class AppShell extends StatelessWidget {
 }
 
 /// Opens a sidebar page in place of the current one, so Back from a box goes to the list and the stack
-/// doesn't grow every time the employee switches pages. Dashboard, Boxes and Categories exist so far.
+/// doesn't grow every time the employee switches pages. Dashboard, Boxes, Buildings and Categories exist so far.
 /// [focusSearch] puts the cursor in the Boxes search field (the Search button).
 void _showSection(BuildContext context, Session session, Section section, {bool focusSearch = false}) {
   final api = ApiScope.of(context);
@@ -104,6 +104,7 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
     Section.dashboard => DashboardPage(api: api, session: session),
     Section.boxes => BoxesScreen(api: api, session: session, focusSearch: focusSearch),
     Section.categories => CategoriesScreen(api: api, session: session),
+    Section.buildings => BuildingsScreen(api: api, session: session),
     _ => throw ArgumentError('No page for $section yet'),
   };
   // On a narrow screen the sidebar is a drawer, which is a route of its own. Close it first, or it would be
@@ -162,16 +163,17 @@ class _Sidebar extends StatelessWidget {
             item.$3,
             active: active == item.$1,
             locked: !session.masterMode,
-            onTap: session.masterMode ? null : () => _toggleMasterMode(context),
+            onTap: session.masterMode ? _tapFor(context, item.$1) : () => _toggleMasterMode(context),
           ),
       ],
     );
   }
 
-  /// What tapping a main item does. Dashboard, Boxes and Categories open their pages, and the current page's item
-  /// just closes the drawer.
+  /// What tapping an item does. Dashboard, Boxes, Categories, and Buildings (Master mode only) open their
+  /// pages, and the current page's item just closes the drawer. The other items aren't built yet.
   VoidCallback? _tapFor(BuildContext context, Section section) {
-    if (section != Section.dashboard && section != Section.boxes && section != Section.categories) return null;
+    const built = {Section.dashboard, Section.boxes, Section.categories, Section.buildings};
+    if (!built.contains(section)) return null;
     return () {
       if (section != active) {
         _showSection(context, session, section);
