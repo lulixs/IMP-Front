@@ -156,7 +156,6 @@ class _BoxesScreenState extends State<BoxesScreen> {
           api: widget.api,
           categories: _categories,
           buildings: _buildings,
-          buildings: _buildings,
           // A category added from New Box also goes in the filter here, in name order
           onCategoryAdded: (category) => setState(() {
             _categories = [..._categories, category]

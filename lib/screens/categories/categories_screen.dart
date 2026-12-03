@@ -6,6 +6,7 @@ import '../../models/category_list_item.dart';
 import '../../session.dart';
 import '../../theme.dart';
 import '../../widgets/app_shell.dart';
+import '../../widgets/boxes_in_the_way.dart';
 import '../../widgets/common.dart';
 import 'categories_page.dart';
 import 'category_actions.dart';
@@ -16,8 +17,9 @@ import 'category_actions.dart';
 /// - The + button opens the New category popup (`POST /api/categories`), and Edit opens the same popup filled in
 ///   (`PUT /api/categories/{id}`). Any employee can use both. The list reloads after each, so the counts are fresh.
 /// - Delete asks first, then sends `DELETE /api/categories/{id}`. It is Master mode only, and the page only offers
-///   it for a category with no boxes, but the server checks again. If the server says no, the page shows its
-///   sentence and reloads, since the list on screen was out of date.
+///   it for a category with no boxes, but the server checks again. If boxes still use it (409), a popup lists them
+///   (wireframe 11a, shared with Buildings). Any other refusal shows the server's sentence above the list. Either
+///   way the list reloads, since it was out of date.
 ///
 /// A loading wheel covers the page while a delete is waiting for the server.
 class CategoriesScreen extends StatefulWidget {
@@ -116,7 +118,20 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     } on ApiException catch (e) {
       // 403 means Master mode ran out, which a reload can't fix. 404 and 409 mean the list was out of date.
       reload = e.statusCode != 403;
-      if (mounted && e.code == null) setState(() => _actionError = e.message);
+      if (!mounted || e.code != null) {
+        // ApiClient already opened another screen, so there is nothing to show here
+      } else if (e.statusCode == 409) {
+        // A box was added since the list loaded. The popup lists the boxes in the way, like Buildings (wireframe 11a).
+        setState(() => _waiting = false);
+        await showBoxesInTheWayPopup(
+          context,
+          title: '${category.name} cannot be deleted',
+          message: e.message,
+          boxes: boxesInTheWay(e.details),
+        );
+      } else {
+        setState(() => _actionError = e.message);
+      }
     } catch (e) {
       debugPrint('Category delete failed: $e');
       if (mounted) setState(() => _actionError = 'The category could not be deleted.');

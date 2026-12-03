@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../api/api_exception.dart';
 import '../api/api_scope.dart';
 import '../screens/boxes/boxes_screen.dart';
-import '../screens/categories/categories_screen.dart';
 import '../screens/buildings/buildings_screen.dart';
+import '../screens/categories/categories_screen.dart';
 import '../screens/dashboard/dashboard_page.dart';
 import '../screens/login/master_login_page.dart';
 import '../screens/scanner/scanner_page.dart';
