@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import 'package:imp_app/api/auth_api.dart';
 import 'package:imp_app/screens/dashboard/category_card.dart';
 import 'package:imp_app/screens/dashboard/dashboard_page.dart';
 import 'package:imp_app/session.dart';
+import 'package:imp_app/startup.dart';
 import 'package:imp_app/theme.dart';
 
 // One category, in the shape from IMP-Back's docs/api/dashboard.md.
@@ -137,4 +140,140 @@ void main() {
       expect(find.byType(CategoryCard), findsOneWidget);
     },
   );
+
+  group('Reloading (bug #9)', () {
+    // Coats with 6 boxes, then with 2 after some were deleted
+    const sixBoxes = dashboardJson;
+    const twoBoxes =
+        '{"alertThresholdDays":180,"categories":[{"id":1,"name":"Coats","symbol":null,"full":1,"half":1,"empty":0,"storedTooLong":0}]}';
+
+    // A fake server whose answer the test can change, counting the requests
+    late String reply;
+    late int status;
+    late int calls;
+    MockClient server() => MockClient((request) async {
+          calls++;
+          return http.Response(status == 200 ? reply : '{"error":"The server is busy."}', status);
+        });
+
+    setUp(() {
+      reply = sixBoxes;
+      status = 200;
+      calls = 0;
+    });
+
+    // The dashboard with the app's routeObserver registered, like main.dart, and a button that opens another screen
+    Future<void> showWithNavigation(WidgetTester tester) async {
+      final client = server();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(),
+          navigatorObservers: [routeObserver],
+          home: DashboardPage(
+            api: ApiClient(client: client),
+            session: Session(employeeId: 1, employeeName: 'Dan Finkle', auth: AuthApi(ApiClient(client: client))),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pullDown(WidgetTester tester) async {
+      await tester.fling(find.byType(CategoryCard), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Coming back from another screen loads the counts again', (tester) async {
+      await showWithNavigation(tester);
+      expect(find.text('6 racked boxes in 1 category.'), findsOneWidget);
+
+      // Open a screen on top (like Scan, then a box), change the data, and come back
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('Box page'))));
+      await tester.pumpAndSettle();
+      reply = twoBoxes;
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      expect(calls, 2);
+      expect(find.text('2 racked boxes in 1 category.'), findsOneWidget);
+    });
+
+    testWidgets('Pulling down loads the counts again', (tester) async {
+      await showWithNavigation(tester);
+      reply = twoBoxes; // changed on another tablet
+
+      await pullDown(tester);
+
+      expect(calls, 2);
+      expect(find.text('2 racked boxes in 1 category.'), findsOneWidget);
+    });
+
+    testWidgets('A failed reload keeps the numbers on screen and shows the server\'s sentence', (tester) async {
+      await withoutDebugPrint(() async {
+        await showWithNavigation(tester);
+        status = 503;
+
+        await pullDown(tester);
+
+        expect(calls, 2);
+        expect(find.text('6 racked boxes in 1 category.'), findsOneWidget, reason: 'the old numbers stay');
+        expect(find.text("Couldn't load the dashboard"), findsNothing, reason: 'no error page over the numbers');
+        expect(find.text('The server is busy.'), findsOneWidget);
+      });
+    });
+
+    testWidgets('The numbers stay on screen while a reload is out', (tester) async {
+      // The first answer comes right away. The second waits until the test opens the gate.
+      final gate = Completer<void>();
+      var requests = 0;
+      final client = MockClient((request) async {
+        requests++;
+        if (requests == 1) return http.Response(sixBoxes, 200);
+        await gate.future;
+        return http.Response(twoBoxes, 200);
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(),
+          home: DashboardPage(
+            api: ApiClient(client: client),
+            session: Session(employeeId: 1, employeeName: 'Dan Finkle', auth: AuthApi(ApiClient(client: client))),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.fling(find.byType(CategoryCard), const Offset(0, 400), 1000);
+      // Let the pull animation finish and the request go out. It stays unanswered until the gate opens.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(requests, 2);
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget, reason: 'the pull indicator spins');
+      expect(find.text('6 racked boxes in 1 category.'), findsOneWidget, reason: 'the old numbers are not cleared');
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('2 racked boxes in 1 category.'), findsOneWidget);
+    });
+
+    testWidgets('After the first load failed, coming back tries again', (tester) async {
+      await withoutDebugPrint(() async {
+        status = 500;
+        await showWithNavigation(tester);
+        expect(find.text("Couldn't load the dashboard"), findsOneWidget);
+
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('Box page'))));
+        await tester.pumpAndSettle();
+        status = 200;
+        navigator.pop();
+        await tester.pumpAndSettle();
+
+        expect(find.text('6 racked boxes in 1 category.'), findsOneWidget);
+      });
+    });
+  });
 }

@@ -45,6 +45,8 @@ class _ImpAppState extends State<ImpApp> {
     return MaterialApp(
       title: 'IMP',
       navigatorKey: navigatorKey,
+      // Lets the dashboard know when someone comes back to it, so it reloads its counts
+      navigatorObservers: [routeObserver],
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       // Every screen can reach the shared ApiClient, for helpers like openBox
