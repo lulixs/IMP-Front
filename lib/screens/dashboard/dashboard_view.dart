@@ -39,14 +39,14 @@ class DashboardView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
+          padding: const EdgeInsets.fromLTRB(24, 30, 24, 16),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Dashboard', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Text(_headline(), style: TextStyle(fontSize: 13.5, color: AppColors.ink2)),
+              const Text('Dashboard', style: TextStyle(fontSize: 30, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+              const SizedBox(height: 6),
+              Text(_headline(), style: TextStyle(fontSize: 13, color: AppColors.ink2)),
             ],
           ),
         ),
@@ -54,21 +54,25 @@ class DashboardView extends StatelessWidget {
           child: SingleChildScrollView(
             // Always scrollable, so pull to refresh works even when the cards fit on the screen
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                // The key on the left, and the note pushed to the right edge
+                Row(
                   children: [
-                    _KeyItem(AppColors.ink, 'Full'),
+                    _KeyItem(AppColors.full, 'Full'),
+                    const SizedBox(width: 14),
                     _KeyItem(AppColors.half, 'Half'),
+                    const SizedBox(width: 14),
                     _KeyItem(AppColors.barEmpty, 'Empty'),
-                    Text(
-                      'Unracked and deleted boxes are not counted',
-                      style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: AppColors.ink2),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        'Unracked and deleted boxes are not counted',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: 11, color: AppColors.ink2),
+                      ),
                     ),
                   ],
                 ),
@@ -83,9 +87,11 @@ class DashboardView extends StatelessWidget {
                     builder: (context, constraints) {
                       // 3 cards per row on a tablet, fewer on narrower screens.
                       const gap = 12.0;
-                      final columns = constraints.maxWidth >= 700 ? 3 : (constraints.maxWidth >= 440 ? 2 : 1);
-                      // Rounded down so rounding can't push the last card onto the next row.
-                      final cardWidth = ((constraints.maxWidth - gap * (columns - 1)) / columns).floorToDouble();
+                      final columns = constraints.maxWidth >= 480 ? 3 : (constraints.maxWidth >= 300 ? 2 : 1);
+                      // A hair under the exact share, so rounding can't push the last card onto the next row.
+                      // Not rounded to a whole number: the style page's cards are 152.7 wide, and rounding
+                      // down to 152 is enough to wrap a name like "Easter Baskets" onto a second line.
+                      final cardWidth = (constraints.maxWidth - gap * (columns - 1)) / columns - 0.01;
                       // Cards are as tall as their text, so a long line or a larger system
                       // text size makes the card taller instead of cutting it off.
                       return Wrap(
@@ -117,12 +123,12 @@ class _KeyItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 11,
-          height: 11,
+          width: 14,
+          height: 14,
           decoration: BoxDecoration(
             color: color,
-            border: Border.all(color: AppColors.ink3),
-            borderRadius: BorderRadius.circular(3),
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.line),
           ),
         ),
         const SizedBox(width: 6),

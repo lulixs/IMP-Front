@@ -134,7 +134,7 @@ class _BoxesPageState extends State<BoxesPage> {
           IconButton.filled(
             tooltip: 'New box',
             iconSize: 30,
-            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: AppColors.onInk),
+            style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.onAccent),
             icon: const Icon(Icons.add),
             onPressed: widget.onNewBox,
           ),
@@ -375,7 +375,7 @@ class _FullnessBar extends StatelessWidget {
     final (fraction, fill, label) = switch (fullness) {
       Fullness.empty => (0.0, AppColors.barEmpty, 'Empty'),
       Fullness.half => (0.5, AppColors.half, 'Half'),
-      Fullness.full => (1.0, AppColors.ink, 'Full'),
+      Fullness.full => (1.0, AppColors.full, 'Full'),
     };
     return Row(
       mainAxisSize: MainAxisSize.min,

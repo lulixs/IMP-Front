@@ -9,8 +9,8 @@ class Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 68,
-      height: 68,
+      width: 70,
+      height: 70,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: AppColors.card,
@@ -101,7 +101,7 @@ class ErrorBox extends StatelessWidget {
   }
 }
 
-/// Black pill button, like "Next" on the setup screens. Full width unless [expand] is false.
+/// Filled pill button in the accent color, like "Next" on the setup screens. Full width unless [expand] is false.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -116,9 +116,9 @@ class PrimaryButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.ink,
-          foregroundColor: AppColors.onInk,
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          backgroundColor: AppColors.accent,
+          foregroundColor: AppColors.onAccent,
+          textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700),
         ),
         child: Text(label),
       ),
@@ -144,7 +144,7 @@ class SecondaryButton extends StatelessWidget {
           backgroundColor: AppColors.card,
           foregroundColor: AppColors.ink,
           side: BorderSide(color: AppColors.ink, width: 1.5),
-          textStyle: const TextStyle(fontSize: 15),
+          textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15),
         ),
         child: Text(label),
       ),
@@ -152,7 +152,7 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
-/// Gray circle with the first letter of a name, shown next to an employee's name.
+/// Circle with the first letter of a name, shown next to an employee's name.
 class Avatar extends StatelessWidget {
   final String name;
   final double size;
@@ -177,7 +177,7 @@ class Avatar extends StatelessWidget {
   }
 }
 
-/// Popup that asks the user to confirm something, with Cancel and a black confirm button.
+/// Popup that asks the user to confirm something, with Cancel and a filled confirm button.
 /// Matches the popups in the wireframes: dark 2px border, rounded corners, dimmed screen behind.
 /// Returns true only if the confirm button was tapped. Cancel, tapping outside, and the
 /// back button all return false.

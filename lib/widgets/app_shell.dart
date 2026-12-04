@@ -13,6 +13,7 @@ import '../screens/settings/settings_page.dart';
 import '../session.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'press_fill.dart';
 
 /// Every page the sidebar can open. Settings has no item in the list: the name card at the bottom opens it.
 enum Section { dashboard, boxes, categories, accounts, buildings, devices, deleted, audit, settings }
@@ -73,22 +74,23 @@ class AppShell extends StatelessWidget {
 
     if (narrow) {
       return Scaffold(
-        backgroundColor: AppColors.card,
+        backgroundColor: AppColors.page,
         appBar: AppBar(
-          backgroundColor: AppColors.panel,
+          backgroundColor: AppColors.sidebar,
           title: const Text('IMP', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
-        drawer: Drawer(backgroundColor: AppColors.panel, width: 220, child: SafeArea(child: sidebar)),
+        drawer: Drawer(backgroundColor: AppColors.sidebar, width: 220, child: SafeArea(child: sidebar)),
         body: main,
       );
     }
     return Scaffold(
-      backgroundColor: AppColors.card,
+      backgroundColor: AppColors.page,
       body: SafeArea(
         child: Row(
           children: [
-            SizedBox(width: 190, child: sidebar),
-            Container(width: 2, color: AppColors.barBorder),
+            // 198 wide like the style page (174 for the items, plus 12 on each side). The sidebar's darker color
+            // sets it apart, so there is no line.
+            SizedBox(width: 198, child: sidebar),
             Expanded(child: main),
           ],
         ),
@@ -130,8 +132,8 @@ class _Sidebar extends StatelessWidget {
 
   Widget _build(BuildContext context, Widget? _) {
     return Container(
-      color: AppColors.panel,
-      padding: const EdgeInsets.fromLTRB(10, 18, 10, 10),
+      color: AppColors.sidebar,
+      padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
       child: Column(
         children: [
           Expanded(child: _navList(context)),
@@ -152,14 +154,19 @@ class _Sidebar extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        const Center(child: Logo()),
+        // The theme's logo, 140 wide like the style page, or the plain IMP box for a theme without one
+        Center(
+          child: appearance.theme.logo == null
+              ? const Logo()
+              : Image.asset(appearance.theme.logo!, width: 140, semanticLabel: 'Rift logo'),
+        ),
         const SizedBox(height: 18),
         for (final item in _mainItems) _NavItem(item.$2, item.$3, active: active == item.$1, onTap: _tapFor(context, item.$1)),
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 16, 4, 7),
+          padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
           child: Text(
             'MASTER ONLY',
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: AppColors.ink2),
+            style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: 1.44, color: AppColors.ink3),
           ),
         ),
         // Locked while Master mode is off. Tapping a locked one offers to turn Master mode on (D-094).
@@ -281,26 +288,25 @@ class _UserCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = session.masterMode;
-    final tagColor = on ? AppColors.onInk : AppColors.ink;
+    final tagColor = on ? AppColors.onAccent : AppColors.ink;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(10),
+        color: AppColors.page,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         children: [
-          // Black when Master mode is on, white when it is off.
+          // Filled with the accent when Master mode is on, outlined when it is off.
           Material(
-            color: on ? AppColors.ink : AppColors.card,
-            shape: StadiumBorder(side: BorderSide(color: AppColors.ink, width: 1.5)),
+            color: on ? AppColors.accent : Colors.transparent,
+            shape: StadiumBorder(side: BorderSide(color: on ? AppColors.accent : AppColors.ink, width: 1.5)),
             child: InkWell(
               customBorder: const StadiumBorder(),
               onTap: onMasterTag,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(11, 5, 9, 5),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -309,11 +315,11 @@ class _UserCard extends StatelessWidget {
                       child: Text(
                         on ? 'Master on' : 'Master off',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: tagColor),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: tagColor),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Icon(Icons.sync, size: 14, color: tagColor),
+                    const SizedBox(width: 5),
+                    Icon(Icons.sync, size: 13, color: tagColor),
                   ],
                 ),
               ),
@@ -362,17 +368,17 @@ class _UserCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           SizedBox(
-            height: 28,
+            height: 29,
             child: OutlinedButton(
               onPressed: onSwitchUser,
               style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.card,
+                backgroundColor: Colors.transparent,
                 foregroundColor: AppColors.ink,
                 side: BorderSide(color: AppColors.ink, width: 1.5),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: const TextStyle(fontSize: 13.5),
+                textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w600),
               ),
               child: const Text('Switch user'),
             ),
@@ -396,26 +402,29 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.onInk : (locked ? AppColors.ink3 : AppColors.ink);
+    final color = active ? AppColors.onAccent : (locked ? AppColors.ink3 : AppColors.ink);
     return Padding(
       padding: const EdgeInsets.only(bottom: 7),
       child: Material(
-        color: active ? AppColors.ink : (locked ? Colors.transparent : AppColors.card),
+        // The selected item is filled with the accent. Locked items have a faint outline, the rest have none.
+        color: active ? AppColors.accent : Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: active ? AppColors.ink : AppColors.line),
+          side: locked ? BorderSide(color: AppColors.card) : BorderSide.none,
         ),
-        child: InkWell(
+        // Fills with the selected color from the center when pressed, so it turns into the selected item
+        child: PressFill(
           borderRadius: BorderRadius.circular(10),
+          color: AppColors.accent,
           onTap: onTap,
           child: SizedBox(
-            height: 42,
+            height: 44,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: [
                   Icon(icon, size: 18, color: color),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       label,
@@ -423,7 +432,7 @@ class _NavItem extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         color: color,
-                        fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),
                   ),
@@ -448,18 +457,21 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 92,
+      height: 91,
       decoration: BoxDecoration(
         color: AppColors.soft,
         border: Border(top: BorderSide(color: AppColors.line)),
       ),
+      // Three equal parts with a line between each, one per button.
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _BottomButton(Icons.qr_code_scanner, 'Scan', onTap: onScan),
-          _BottomButton(Icons.search, 'Search', onTap: onSearch),
+          Expanded(child: _BottomButton(Icons.qr_code_scanner, 'Scan', onTap: onScan)),
+          VerticalDivider(width: 1, thickness: 1, color: AppColors.line),
+          Expanded(child: _BottomButton(Icons.search, 'Search', onTap: onSearch)),
+          VerticalDivider(width: 1, thickness: 1, color: AppColors.line),
           // Alerts is built in week 14. Give it an onTap here then.
-          const _BottomButton(Icons.notifications_none, 'Alerts'),
+          const Expanded(child: _BottomButton(Icons.notifications_none, 'Alerts')),
         ],
       ),
     );
@@ -470,25 +482,22 @@ class _BottomButton extends StatelessWidget {
   final IconData icon;
   final String label;
 
-  /// Null for buttons that don't do anything yet.
+  /// Null for buttons that don't do anything yet. Those don't animate either.
   final VoidCallback? onTap;
   const _BottomButton(this.icon, this.label, {this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    // The whole third is the button. It darkens from the center when pressed.
+    return PressFill(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 38, color: AppColors.ink),
-            const SizedBox(height: 6),
-            Text(label, style: const TextStyle(fontSize: 13)),
-          ],
-        ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(height: 40, child: Center(child: Icon(icon, size: 28, color: AppColors.ink))),
+          const SizedBox(height: 4),
+          Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        ],
       ),
     );
   }

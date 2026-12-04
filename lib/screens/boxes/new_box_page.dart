@@ -384,9 +384,9 @@ class _NewBoxPageState extends State<NewBoxPage> {
               icon: const Icon(Icons.print),
               label: const Text('Save and print label'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.ink,
-                foregroundColor: AppColors.onInk,
-                textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                backgroundColor: AppColors.accent,
+                foregroundColor: AppColors.onAccent,
+                textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700),
               ),
             ),
           ),
