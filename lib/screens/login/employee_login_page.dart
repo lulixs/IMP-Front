@@ -208,7 +208,7 @@ class _Keypad extends StatelessWidget {
           height: _size,
           child: Center(
             child: isDelete
-                ? const Icon(Icons.backspace_outlined, size: 28, color: AppColors.ink, semanticLabel: 'Delete')
+                ? Icon(Icons.backspace_outlined, size: 28, color: AppColors.ink, semanticLabel: 'Delete')
                 : Text(key, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
           ),
         ),

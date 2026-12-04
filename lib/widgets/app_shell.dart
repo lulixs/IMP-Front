@@ -2,18 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../api/api_exception.dart';
 import '../api/api_scope.dart';
+import '../appearance.dart';
 import '../screens/boxes/boxes_screen.dart';
 import '../screens/buildings/buildings_screen.dart';
 import '../screens/categories/categories_screen.dart';
 import '../screens/dashboard/dashboard_page.dart';
 import '../screens/login/master_login_page.dart';
 import '../screens/scanner/scanner_page.dart';
+import '../screens/settings/settings_page.dart';
 import '../session.dart';
 import '../theme.dart';
 import 'common.dart';
 
-/// Every page the sidebar can open.
-enum Section { dashboard, boxes, categories, accounts, buildings, devices, deleted, audit }
+/// Every page the sidebar can open. Settings has no item in the list: the name card at the bottom opens it.
+enum Section { dashboard, boxes, categories, accounts, buildings, devices, deleted, audit, settings }
 
 const _mainItems = [
   (Section.dashboard, 'Dashboard', Icons.grid_view_outlined),
@@ -34,8 +36,8 @@ const _masterItems = [
 /// moves into a drawer opened from the top bar.
 ///
 /// The card at the bottom of the sidebar shows who is signed in. Its Master tag turns
-/// Master mode on after a popup and a Master sign-in, or off after just the popup, and
-/// Switch user goes back to the PIN screen. While Master mode is off, tapping a locked
+/// Master mode on after a popup and a Master sign-in, or off after just the popup, tapping the name opens
+/// Settings, and Switch user goes back to the PIN screen. While Master mode is off, tapping a locked
 /// Master-only item opens the same popup. Scan opens the QR scanner. Dashboard, Boxes and Categories in the sidebar open
 /// their pages, and Search opens Boxes with the search field ready to type in. The other sidebar items and
 /// Alerts (week 14) don't do anything yet.
@@ -96,7 +98,7 @@ class AppShell extends StatelessWidget {
 }
 
 /// Opens a sidebar page in place of the current one, so Back from a box goes to the list and the stack
-/// doesn't grow every time the employee switches pages. Dashboard, Boxes, Buildings and Categories exist so far.
+/// doesn't grow every time the employee switches pages. Dashboard, Boxes, Buildings, Categories, and Settings exist so far.
 /// [focusSearch] puts the cursor in the Boxes search field (the Search button).
 void _showSection(BuildContext context, Session session, Section section, {bool focusSearch = false}) {
   final api = ApiScope.of(context);
@@ -106,6 +108,7 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
     Section.boxes => BoxesScreen(api: api, session: session, focusSearch: focusSearch),
     Section.categories => CategoriesScreen(api: api, session: session),
     Section.buildings => BuildingsScreen(api: api, session: session),
+    Section.settings => SettingsPage(api: api, session: session),
     _ => throw ArgumentError('No page for $section yet'),
   };
   // On a narrow screen the sidebar is a drawer, which is a route of its own. Close it first, or it would be
@@ -135,7 +138,9 @@ class _Sidebar extends StatelessWidget {
           const SizedBox(height: 8),
           _UserCard(
             session: session,
+            settingsOpen: active == Section.settings,
             onMasterTag: () => _toggleMasterMode(context),
+            onSettings: () => _openSettings(context),
             onSwitchUser: () => _switchUser(context),
           ),
         ],
@@ -150,8 +155,8 @@ class _Sidebar extends StatelessWidget {
         const Center(child: Logo()),
         const SizedBox(height: 18),
         for (final item in _mainItems) _NavItem(item.$2, item.$3, active: active == item.$1, onTap: _tapFor(context, item.$1)),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(4, 16, 4, 7),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 16, 4, 7),
           child: Text(
             'MASTER ONLY',
             style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: AppColors.ink2),
@@ -226,6 +231,15 @@ class _Sidebar extends StatelessWidget {
     );
   }
 
+  /// Opens Settings, or just closes the drawer if Settings is already open.
+  void _openSettings(BuildContext context) {
+    if (active != Section.settings) {
+      _showSection(context, session, Section.settings);
+    } else if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
+      Navigator.of(context).pop();
+    }
+  }
+
   /// Signs the employee out on the server, then closes every page, which throws away this Session, and
   /// opens the PIN screen. The next sign-in makes a new Session, so Master mode starts off again. If signing
   /// out fails, it stays put and the bar at the bottom says why.
@@ -238,23 +252,36 @@ class _Sidebar extends StatelessWidget {
       }
       return;
     }
+    // The PIN screen shows the default theme, not this employee's.
+    appearance.reset();
     if (context.mounted) {
       Navigator.of(context).pushNamedAndRemoveUntil(AppShell.switchUserRoute, (_) => false);
     }
   }
 }
 
-/// The card at the bottom of the sidebar: the Master tag, then the signed-in employee and Switch user.
+/// The card at the bottom of the sidebar: the Master tag, then the signed-in employee, which opens Settings, and
+/// Switch user.
 class _UserCard extends StatelessWidget {
   final Session session;
+
+  /// Outlines the name while Settings is the open page.
+  final bool settingsOpen;
   final VoidCallback onMasterTag;
+  final VoidCallback onSettings;
   final VoidCallback onSwitchUser;
-  const _UserCard({required this.session, required this.onMasterTag, required this.onSwitchUser});
+  const _UserCard({
+    required this.session,
+    required this.settingsOpen,
+    required this.onMasterTag,
+    required this.onSettings,
+    required this.onSwitchUser,
+  });
 
   @override
   Widget build(BuildContext context) {
     final on = session.masterMode;
-    final tagColor = on ? Colors.white : AppColors.ink;
+    final tagColor = on ? AppColors.onInk : AppColors.ink;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
@@ -268,7 +295,7 @@ class _UserCard extends StatelessWidget {
           // Black when Master mode is on, white when it is off.
           Material(
             color: on ? AppColors.ink : AppColors.card,
-            shape: const StadiumBorder(side: BorderSide(color: AppColors.ink, width: 1.5)),
+            shape: StadiumBorder(side: BorderSide(color: AppColors.ink, width: 1.5)),
             child: InkWell(
               customBorder: const StadiumBorder(),
               onTap: onMasterTag,
@@ -292,17 +319,48 @@ class _UserCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 7),
-          Avatar(session.employeeName),
-          const SizedBox(height: 7),
-          Text(
-            session.employeeName,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          const SizedBox(height: 4),
+          // The nameplate: tapping the picture or the name opens Settings.
+          Material(
+            color: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: BorderSide(color: settingsOpen ? AppColors.ink : Colors.transparent, width: 1.5),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: onSettings,
+              child: Tooltip(
+                message: 'Settings',
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
+                  child: Column(
+                    children: [
+                      Avatar(session.employeeName),
+                      const SizedBox(height: 7),
+                      Text(
+                        session.employeeName,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.settings_outlined, size: 13, color: AppColors.ink2),
+                          const SizedBox(width: 4),
+                          Flexible(child: Text('Settings', style: TextStyle(fontSize: 12, color: AppColors.ink2))),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 4),
           SizedBox(
             height: 28,
             child: OutlinedButton(
@@ -310,7 +368,7 @@ class _UserCard extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 backgroundColor: AppColors.card,
                 foregroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.ink, width: 1.5),
+                side: BorderSide(color: AppColors.ink, width: 1.5),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -338,7 +396,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? Colors.white : (locked ? AppColors.ink3 : AppColors.ink);
+    final color = active ? AppColors.onInk : (locked ? AppColors.ink3 : AppColors.ink);
     return Padding(
       padding: const EdgeInsets.only(bottom: 7),
       child: Material(
@@ -391,7 +449,7 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 92,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.soft,
         border: Border(top: BorderSide(color: AppColors.line)),
       ),

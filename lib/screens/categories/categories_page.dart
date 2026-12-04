@@ -65,7 +65,7 @@ class CategoriesPage extends StatelessWidget {
     final subtitle = list == null ? '' : '${list.length} ${list.length == 1 ? 'category' : 'categories'}';
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(
         children: [
           Expanded(
@@ -76,7 +76,7 @@ class CategoriesPage extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2),
+                  style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2),
                 ),
               ],
             ),
@@ -85,7 +85,7 @@ class CategoriesPage extends StatelessWidget {
           IconButton.filled(
             tooltip: 'New category',
             iconSize: 30,
-            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: AppColors.onInk),
             icon: const Icon(Icons.add),
             onPressed: onAdd,
           ),
@@ -130,8 +130,8 @@ class CategoriesPage extends StatelessWidget {
           'uses the category.',
         ),
         if (list.isEmpty && !loading)
-          const Padding(
-            padding: EdgeInsets.only(top: 24),
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
             child: Center(
               child: Text('No categories yet. Tap + to add one.', style: TextStyle(fontSize: 14, color: AppColors.ink2)),
             ),
@@ -192,7 +192,7 @@ class _CategoryRow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 3),
-        Text(counts, style: const TextStyle(fontSize: 14, color: AppColors.ink2)),
+        Text(counts, style: TextStyle(fontSize: 14, color: AppColors.ink2)),
       ],
     );
 
@@ -204,7 +204,7 @@ class _CategoryRow extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(72, 44),
             foregroundColor: AppColors.ink,
-            side: const BorderSide(color: AppColors.ink, width: 1.5),
+            side: BorderSide(color: AppColors.ink, width: 1.5),
             shape: const StadiumBorder(),
             textStyle: const TextStyle(fontSize: 15),
           ),
@@ -247,7 +247,7 @@ class _CategoryRow extends StatelessWidget {
           minimumSize: const Size(96, 44),
           backgroundColor: const Color(0xFFE2E2E2),
           foregroundColor: AppColors.ink,
-          side: const BorderSide(color: AppColors.ink, width: 1.5),
+          side: BorderSide(color: AppColors.ink, width: 1.5),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
@@ -264,7 +264,7 @@ class _CategoryRow extends StatelessWidget {
           minimumSize: const Size(96, 44),
           disabledBackgroundColor: const Color(0xFFEDEDED),
           disabledForegroundColor: AppColors.ink4,
-          side: const BorderSide(color: AppColors.line, width: 1.5),
+          side: BorderSide(color: AppColors.line, width: 1.5),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),

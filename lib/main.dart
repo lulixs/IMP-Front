@@ -5,7 +5,9 @@ import 'api/api_client.dart';
 import 'api/api_exception.dart';
 import 'api/api_scope.dart';
 import 'api/auth_api.dart';
+import 'api/settings_api.dart';
 import 'api/token_store.dart';
+import 'appearance.dart';
 import 'screens/dashboard/dashboard_page.dart';
 import 'screens/login/employee_login_page.dart';
 import 'screens/login/master_login_page.dart';
@@ -39,6 +41,32 @@ class _ImpAppState extends State<ImpApp> {
   /// The one ApiClient the whole app shares, so every request reports token problems to the same place.
   late final _api = ApiClient(client: widget.client, tokens: _tokens, onTokenProblem: _onTokenProblem);
   late final _auth = AuthApi(_api, tokens: _tokens);
+  late final _settings = SettingsApi(_api);
+
+  @override
+  void initState() {
+    super.initState();
+    appearance.addListener(_onAppearanceChanged);
+  }
+
+  @override
+  void dispose() {
+    appearance.removeListener(_onAppearanceChanged);
+    super.dispose();
+  }
+
+  /// The employee picked another theme or box number style, or signed in or out. Colors and box numbers are read
+  /// straight from AppColors and appearance, not through an InheritedWidget, so every screen is marked to redraw,
+  /// including const widgets and the pages under the current one, which a plain setState would skip.
+  void _onAppearanceChanged() {
+    setState(() {});
+    void redraw(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(redraw);
+    }
+
+    (context as Element).visitChildren(redraw);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +76,7 @@ class _ImpAppState extends State<ImpApp> {
       // Lets the dashboard know when someone comes back to it, so it reloads its counts
       navigatorObservers: [routeObserver],
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: buildTheme(appearance.theme),
       // Every screen can reach the shared ApiClient, for helpers like openBox
       builder: (context, child) => ApiScope(api: _api, child: child!),
       routes: {AppShell.switchUserRoute: (_) => _employeeSignIn()},
@@ -79,6 +107,8 @@ class _ImpAppState extends State<ImpApp> {
 
   /// ApiClient calls this after clearing the tokens for one of the four codes in IMP-Back docs/api/README.md.
   void _onTokenProblem(String code) {
+    // Every one of these ends on a sign-in or setup screen, which shows the default theme.
+    appearance.reset();
     switch (code) {
       case 'sessionEnded':
         openFresh(_employeeSignIn());
@@ -104,7 +134,9 @@ class _ImpAppState extends State<ImpApp> {
             data.employeeName,
             data.employeePin,
           );
-          _openDashboard(Session(employeeId: result.employee.id, employeeName: result.employee.name, auth: _auth));
+          if (await _loadPreferences()) {
+            _openDashboard(Session(employeeId: result.employee.id, employeeName: result.employee.name, auth: _auth));
+          }
           return null; // it worked, return no error message
         } on ApiException catch (e) {
           return e.message; // did not work, return error message
@@ -153,13 +185,27 @@ class _ImpAppState extends State<ImpApp> {
       onSignIn: (employeeId, pin) async {
         try {
           final result = await _auth.signIn(employeeId, pin);
-          _openDashboard(Session(employeeId: result.employee.id, employeeName: result.employee.name, auth: _auth));
+          if (await _loadPreferences()) {
+            _openDashboard(Session(employeeId: result.employee.id, employeeName: result.employee.name, auth: _auth));
+          }
           return null;
         } on ApiException catch (e) {
           return e.message;
         }
       },
     );
+  }
+
+  /// Puts the signed-in employee's theme and box number style in place (GET /api/preferences). If they can't be
+  /// loaded, the app carries on with the defaults: it still works, just not in their colors. False only when the
+  /// reply had a token code, which means ApiClient has already opened another screen, so the caller stops there.
+  Future<bool> _loadPreferences() async {
+    try {
+      appearance.apply(await _settings.preferences());
+    } on ApiException catch (e) {
+      if (e.code != null) return false;
+    }
+    return true;
   }
 
   /// Opens the dashboard for a new sign-in, with nothing behind it.
@@ -180,9 +226,11 @@ class _ImpAppState extends State<ImpApp> {
     _openDashboard(Session(employeeId: employee.id, employeeName: employee.name, auth: _auth));
     try {
       await _auth.masterModeOff();
-    } on ApiException {
+    } on ApiException catch (e) {
       // Master mode is already off in the app, and the server can't be reached to agree. If the session ended,
-      // ApiClient has opened employee sign-in.
+      // ApiClient has opened employee sign-in, so there are no preferences to load.
+      if (e.code != null) return;
     }
+    await _loadPreferences();
   }
 }

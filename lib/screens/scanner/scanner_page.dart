@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../appearance.dart';
 import '../../models/box.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -213,7 +214,7 @@ class _ResultSheet extends StatelessWidget {
           'This QR code is not an IMP box label, or the box was permanently deleted. Check the label and try again.',
         ),
       _Deleted(:final box) => (
-          'Box #${box.id} was deleted',
+          'Box ${boxNumber(box.id)} was deleted',
           '${box.deletedBy?.name ?? 'Someone'} deleted this box on ${_date(box.deletedAt!)}. It is hidden until '
               'the Master account restores it from Deleted Items.',
         ),
@@ -221,10 +222,10 @@ class _ResultSheet extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.fromLTRB(30, 24, 30, 26),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.card,
         border: Border(top: BorderSide(color: AppColors.ink, width: 2)),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
       ),
       child: SafeArea(
         top: false,
@@ -234,7 +235,7 @@ class _ResultSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.error_outline, size: 26, color: AppColors.ink),
+                Icon(Icons.error_outline, size: 26, color: AppColors.ink),
                 const SizedBox(width: 10),
                 Expanded(child: Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
               ],
@@ -322,9 +323,9 @@ class _CameraProblem extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.no_photography_outlined, size: 40, color: AppColors.ink3),
+                Icon(Icons.no_photography_outlined, size: 40, color: AppColors.ink3),
                 const SizedBox(height: 12),
-                Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: AppColors.ink2)),
+                Text(message, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: AppColors.ink2)),
               ],
             ),
           ),

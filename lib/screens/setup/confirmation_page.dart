@@ -52,10 +52,10 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
           const _SectionTitle('Master account'),
           _SummaryRow(label: 'Email', value: widget.data.masterEmail),
           _SummaryRow(label: 'Password', value: widget.data.masterPassword, secret: true),
-          const Divider(height: 24, color: AppColors.line),
+          Divider(height: 24, color: AppColors.line),
           const _SectionTitle('Tablet'),
           _SummaryRow(label: 'Tablet name', value: widget.data.tabletName),
-          const Divider(height: 24, color: AppColors.line),
+          Divider(height: 24, color: AppColors.line),
           const _SectionTitle('First employee'),
           _SummaryRow(label: 'Employee name', value: widget.data.employeeName),
           _SummaryRow(label: 'PIN', value: widget.data.employeePin, secret: true),
@@ -104,7 +104,7 @@ class _SummaryRowState extends State<_SummaryRow> {
         children: [
           SizedBox(
             width: 120,
-            child: Text(widget.label, style: const TextStyle(fontSize: 13, color: AppColors.ink2)),
+            child: Text(widget.label, style: TextStyle(fontSize: 13, color: AppColors.ink2)),
           ),
           Expanded(
             child: Text(hidden ? '•' * widget.value.length : widget.value, style: const TextStyle(fontSize: 15)),

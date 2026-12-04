@@ -40,13 +40,13 @@ class DashboardView extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('Dashboard', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
-              Text(_headline(), style: const TextStyle(fontSize: 13.5, color: AppColors.ink2)),
+              Text(_headline(), style: TextStyle(fontSize: 13.5, color: AppColors.ink2)),
             ],
           ),
         ),
@@ -58,7 +58,7 @@ class DashboardView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Wrap(
+                Wrap(
                   spacing: 16,
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -74,8 +74,8 @@ class DashboardView extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 if (data.categories.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 24),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 24),
                     child: Text('No categories yet.', style: TextStyle(fontSize: 14, color: AppColors.ink3)),
                   )
                 else

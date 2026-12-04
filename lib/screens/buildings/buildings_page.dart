@@ -60,15 +60,15 @@ class BuildingsPage extends StatelessWidget {
   Widget _header() {
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Building Management', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-                SizedBox(height: 6),
+                const Text('Building Management', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
                 Text(
                   'Master only. Add or remove storage buildings.',
                   style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2),
@@ -83,7 +83,7 @@ class BuildingsPage extends StatelessWidget {
               iconSize: 30,
               style: IconButton.styleFrom(
                 foregroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.ink, width: 2),
+                side: BorderSide(color: AppColors.ink, width: 2),
               ),
               icon: const Icon(Icons.add),
               onPressed: onAdd,
@@ -114,8 +114,8 @@ class BuildingsPage extends StatelessWidget {
           // Nothing has arrived yet. Only spins while a request is out (after a sign-in problem nothing is coming).
           if (loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
         ] else if (list.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text('No buildings yet.', style: TextStyle(fontSize: 15, color: AppColors.ink2)),
           )
         else
@@ -154,7 +154,7 @@ class _BuildingCard extends StatelessWidget {
               children: [
                 Text(building.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text(building.boxCountText, style: const TextStyle(fontSize: 14, color: AppColors.ink2)),
+                Text(building.boxCountText, style: TextStyle(fontSize: 14, color: AppColors.ink2)),
               ],
             ),
           ),
@@ -240,7 +240,7 @@ class _AddBuildingDialogState extends State<_AddBuildingDialog> {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.ink, width: 2),
+        side: BorderSide(color: AppColors.ink, width: 2),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 470),

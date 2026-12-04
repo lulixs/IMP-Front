@@ -23,7 +23,7 @@ Future<String?> showEmojiPicker(BuildContext context) {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.ink, width: 2),
+        side: BorderSide(color: AppColors.ink, width: 2),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440, maxHeight: 520),
@@ -55,7 +55,7 @@ Future<String?> showEmojiPicker(BuildContext context) {
                           padding: const EdgeInsets.only(top: 10, bottom: 6),
                           child: Text(
                             group.$1,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.ink2),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.ink2),
                           ),
                         ),
                         Wrap(
