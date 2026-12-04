@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../appearance.dart';
 import '../../api/api_client.dart';
 import '../../api/api_exception.dart';
 import '../../api/api_scope.dart';
@@ -149,7 +150,7 @@ Future<Object> _load(ApiClient api, int id) async {
 /// Shows why the Box page didn't open, at the bottom of the screen.
 void _show(ScaffoldMessengerState? messenger, OpenBoxResult problem) {
   final message = switch (problem) {
-    BoxWasDeleted(:final box) => 'Box #${box.id} was deleted.',
+    BoxWasDeleted(:final box) => 'Box ${boxNumber(box.id)} was deleted.',
     BoxNotFound(:final message) => message,
     BoxLoadFailed(:final message) => message,
     BoxOpened() => null,

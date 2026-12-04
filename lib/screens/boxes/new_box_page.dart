@@ -153,7 +153,7 @@ class _NewBoxPageState extends State<NewBoxPage> {
   Widget _header() {
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(
         children: [
           IconButton.outlined(
@@ -166,7 +166,7 @@ class _NewBoxPageState extends State<NewBoxPage> {
             children: [
               const Text('New box', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'The box ID and QR code are created when you save',
                 style: TextStyle(fontSize: 14, color: AppColors.ink2),
               ),
@@ -184,10 +184,10 @@ class _NewBoxPageState extends State<NewBoxPage> {
         // Category, with the link to add one. The link does nothing yet: week 13 wires it.
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: const [
-            FieldLabel('Category *'),
+          children: [
+            const FieldLabel('Category *'),
             Padding(
-              padding: EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 '+ New category',
                 style: TextStyle(fontSize: 13, color: AppColors.ink3, decoration: TextDecoration.underline),
@@ -321,7 +321,7 @@ class _NewBoxPageState extends State<NewBoxPage> {
   Widget _bottomBar() {
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.soft,
         border: Border(top: BorderSide(color: AppColors.line)),
       ),
@@ -349,7 +349,7 @@ class _NewBoxPageState extends State<NewBoxPage> {
               label: const Text('Save and print label'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.ink,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onInk,
                 textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
             ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../appearance.dart';
 import '../../models/box.dart';
 import '../../models/box_query.dart';
 import '../../models/category.dart';
@@ -116,7 +117,7 @@ class _BoxesPageState extends State<BoxesPage> {
   Widget _header() {
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(
         children: [
           Expanded(
@@ -125,7 +126,7 @@ class _BoxesPageState extends State<BoxesPage> {
               children: [
                 const Text('Boxes', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
-                Text(_subtitle(), style: const TextStyle(fontSize: 14, color: AppColors.ink2)),
+                Text(_subtitle(), style: TextStyle(fontSize: 14, color: AppColors.ink2)),
               ],
             ),
           ),
@@ -133,7 +134,7 @@ class _BoxesPageState extends State<BoxesPage> {
           IconButton.filled(
             tooltip: 'New box',
             iconSize: 30,
-            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: AppColors.onInk),
             icon: const Icon(Icons.add),
             onPressed: widget.onNewBox,
           ),
@@ -259,7 +260,7 @@ class _BoxesPageState extends State<BoxesPage> {
     }
 
     if (boxes.isEmpty) {
-      return const Center(
+      return Center(
         child: Text('No boxes match.', style: TextStyle(fontSize: 16, color: AppColors.ink2)),
       );
     }
@@ -288,7 +289,7 @@ class _BoxRow extends StatelessWidget {
       color: AppColors.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: AppColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -307,7 +308,7 @@ class _BoxRow extends StatelessWidget {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text('Box #${box.id}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                        Text('Box ${boxNumber(box.id)}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                         Text(box.category.name, style: const TextStyle(fontSize: 16)),
                         if (!box.isRacked) const _UnrackedTag(),
                       ],
@@ -315,7 +316,7 @@ class _BoxRow extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       '${box.building.name} · Shelf ${box.shelfLetter}, Level ${box.shelfLevel}',
-                      style: const TextStyle(fontSize: 14, color: AppColors.ink2),
+                      style: TextStyle(fontSize: 14, color: AppColors.ink2),
                     ),
                   ],
                 ),
@@ -400,7 +401,7 @@ class _FullnessBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        SizedBox(width: 40, child: Text(label, style: const TextStyle(fontSize: 13, color: AppColors.ink2))),
+        SizedBox(width: 40, child: Text(label, style: TextStyle(fontSize: 13, color: AppColors.ink2))),
       ],
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../appearance.dart';
 import '../../api/api_exception.dart';
 import '../../labels/box_label.dart';
 import '../../theme.dart';
@@ -155,7 +156,7 @@ class _BoxPageState extends State<BoxPage> {
   Future<void> _delete() async {
     final confirmed = await showConfirmPopup(
       context,
-      title: 'Delete Box #${widget.box.id}?',
+      title: 'Delete Box ${boxNumber(widget.box.id)}?',
       message: 'The box is hidden from search, the dashboard, and alerts. Only the Master account '
           'can restore it or delete it permanently from Deleted Items.',
       confirmLabel: 'Delete box',
@@ -213,7 +214,7 @@ class _BoxPageState extends State<BoxPage> {
       context: context,
       barrierColor: AppColors.overlay,
       builder: (context) => _PopupFrame(
-        title: 'Save changes to Box #${widget.box.id}?',
+        title: 'Save changes to Box ${boxNumber(widget.box.id)}?',
         content: const [
           Text('You changed this box but did not save. If you leave now, the changes are lost.', style: _popupText),
         ],
@@ -264,7 +265,7 @@ class _BoxPageState extends State<BoxPage> {
         children: [
           Container(
             padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: AppColors.line)),
             ),
             child: Row(
@@ -283,7 +284,7 @@ class _BoxPageState extends State<BoxPage> {
 
                     // box title and number
                     Text(
-                      'Box #${widget.box.id}',
+                      'Box ${boxNumber(widget.box.id)}',
                       style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 6),
@@ -304,7 +305,7 @@ class _BoxPageState extends State<BoxPage> {
                             _isRacked ? 'Racked' : 'Unracked',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: _isRacked ? Colors.white : AppColors.ink,
+                              color: _isRacked ? AppColors.onInk : AppColors.ink,
                             ),
                           ),
                         ),
@@ -388,7 +389,7 @@ class _BoxPageState extends State<BoxPage> {
           // Bottom bar: Delete box, and Save changes (gray until something changes)
           Container(
             padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.soft,
               border: Border(top: BorderSide(color: AppColors.line)),
             ),
@@ -542,7 +543,7 @@ class _BoxPageState extends State<BoxPage> {
       children: [
         const Text('Record', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        const Divider(height: 2, thickness: 2, color: AppColors.ink),
+        Divider(height: 2, thickness: 2, color: AppColors.ink),
         _RecordRow('Created ${_date(box.createdAt)} by ${box.createdBy.name}'),
         if (box.lastUpdatedAt != null && box.lastUpdatedBy != null)
           _RecordRow('Last edited ${_date(box.lastUpdatedAt!)} by ${box.lastUpdatedBy!.name}', shaded: true),
@@ -592,7 +593,7 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: const TextStyle(fontSize: 13, color: AppColors.ink2)),
+      child: Text(text, style: TextStyle(fontSize: 13, color: AppColors.ink2)),
     );
   }
 }
@@ -608,7 +609,7 @@ class _Tag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(6)),
-      child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
+      child: Text(text, style: TextStyle(color: AppColors.onInk, fontWeight: FontWeight.w700, fontSize: 12.5)),
     );
   }
 }
@@ -663,7 +664,7 @@ class _PopupFrame extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.ink, width: 2),
+        side: BorderSide(color: AppColors.ink, width: 2),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
@@ -717,7 +718,7 @@ class _RerackPopupState extends State<_RerackPopup> {
   @override
   Widget build(BuildContext context) {
     return _PopupFrame(
-      title: 'Re-rack Box #${widget.boxId}',
+      title: 'Re-rack Box ${boxNumber(widget.boxId)}',
       content: [
         const Text('Confirm where the box is going. These are filled in from its last location.', style: _popupText),
         const SizedBox(height: 16),
@@ -808,7 +809,7 @@ class _TimerPopup extends StatelessWidget {
       title: 'Reset the storage timer?',
       content: [
         Text(
-          'The storage timer for Box #${box.id} started on $since, $days ago. Reset it if the box is going '
+          'The storage timer for Box ${boxNumber(box.id)} started on $since, $days ago. Reset it if the box is going '
           'back into storage as new. Keep the date if the box was only out for a short time.',
           style: _popupText,
         ),
@@ -851,11 +852,12 @@ class _QrCard extends StatelessWidget {
             data: labelCode(boxId),
             size: 86,
             padding: EdgeInsets.zero,
-            backgroundColor: AppColors.card,
+            // White in every theme: the code is drawn in black, which a dark card would hide.
+            backgroundColor: Colors.white,
             semanticsLabel: 'QR code ${labelCode(boxId)}',
           ),
           const SizedBox(height: 3),
-          Text('#$boxId', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          Text(boxNumber(boxId), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -876,7 +878,7 @@ class _OutlineTag extends StatelessWidget {
         border: Border.all(color: AppColors.field),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(text, style: const TextStyle(fontSize: 12.5, color: AppColors.ink2)),
+      child: Text(text, style: TextStyle(fontSize: 12.5, color: AppColors.ink2)),
     );
   }
 }

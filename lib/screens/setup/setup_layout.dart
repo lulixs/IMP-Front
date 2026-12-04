@@ -33,7 +33,7 @@ class SetupLayout extends StatelessWidget {
                 Text(
                   'First-time setup, step $step of ${steps.length}. $subtitle',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, color: AppColors.ink2),
+                  style: TextStyle(fontSize: 14, color: AppColors.ink2),
                 ),
                 const SizedBox(height: 18),
                 Wrap(

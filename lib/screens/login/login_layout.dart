@@ -29,7 +29,7 @@ class LoginLayout extends StatelessWidget {
                 Text(
                   subtitle,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, color: AppColors.ink2),
+                  style: TextStyle(fontSize: 14, color: AppColors.ink2),
                 ),
                 const SizedBox(height: 26),
                 Container(
