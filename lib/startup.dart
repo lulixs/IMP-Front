@@ -10,6 +10,10 @@ import 'widgets/common.dart';
 // outside any widget (start-up, ApiClient's onTokenProblem) can change screens with navigatorKey.currentState
 final navigatorKey = GlobalKey<NavigatorState>();
 
+// Tells a page when the page on top of it closes, so the dashboard can reload its counts when the employee comes
+// back to it (bug #9). MaterialApp in main.dart registers it.
+final routeObserver = RouteObserver<ModalRoute<void>>();
+
 enum Start { firstSetup, tabletSetup, employeeSignIn, dashboard }
 
 // Picks the start screen from what the tablet has saved

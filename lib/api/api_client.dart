@@ -110,6 +110,7 @@ class ApiClient {
         ? 'There is an issue with the server (error ${res.statusCode}).'
         : 'The request was not accepted (error ${res.statusCode}).';
     String? code;
+    Map<String, dynamic>? details;
 
     try {
       final data = jsonDecode(res.body);
@@ -118,11 +119,14 @@ class ApiClient {
         if (data['code'] is String) {
           code = data['code'];
         }
+        if (data['details'] is Map<String, dynamic>) {
+          details = data['details'];
+        }
       }
     } on FormatException {
       // Blank or non-JSON body, so the backup sentence stays
     }
-    return ApiException(message, screen: screen, statusCode: res.statusCode, code: code);
+    return ApiException(message, screen: screen, statusCode: res.statusCode, code: code, details: details);
   }
 
   Future<void> _clearTokensFor(String? code) async {

@@ -4,6 +4,8 @@ import '../api/api_exception.dart';
 import '../api/api_scope.dart';
 import '../appearance.dart';
 import '../screens/boxes/boxes_screen.dart';
+import '../screens/buildings/buildings_screen.dart';
+import '../screens/categories/categories_screen.dart';
 import '../screens/dashboard/dashboard_page.dart';
 import '../screens/login/master_login_page.dart';
 import '../screens/scanner/scanner_page.dart';
@@ -36,7 +38,7 @@ const _masterItems = [
 /// The card at the bottom of the sidebar shows who is signed in. Its Master tag turns
 /// Master mode on after a popup and a Master sign-in, or off after just the popup, tapping the name opens
 /// Settings, and Switch user goes back to the PIN screen. While Master mode is off, tapping a locked
-/// Master-only item opens the same popup. Scan opens the QR scanner. Dashboard and Boxes in the sidebar open
+/// Master-only item opens the same popup. Scan opens the QR scanner. Dashboard, Boxes and Categories in the sidebar open
 /// their pages, and Search opens Boxes with the search field ready to type in. The other sidebar items and
 /// Alerts (week 14) don't do anything yet.
 class AppShell extends StatelessWidget {
@@ -96,7 +98,7 @@ class AppShell extends StatelessWidget {
 }
 
 /// Opens a sidebar page in place of the current one, so Back from a box goes to the list and the stack
-/// doesn't grow every time the employee switches pages. Only Dashboard, Boxes, and Settings exist so far.
+/// doesn't grow every time the employee switches pages. Dashboard, Boxes, Buildings, Categories, and Settings exist so far.
 /// [focusSearch] puts the cursor in the Boxes search field (the Search button).
 void _showSection(BuildContext context, Session session, Section section, {bool focusSearch = false}) {
   final api = ApiScope.of(context);
@@ -104,6 +106,8 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
   final Widget page = switch (section) {
     Section.dashboard => DashboardPage(api: api, session: session),
     Section.boxes => BoxesScreen(api: api, session: session, focusSearch: focusSearch),
+    Section.categories => CategoriesScreen(api: api, session: session),
+    Section.buildings => BuildingsScreen(api: api, session: session),
     Section.settings => SettingsPage(api: api, session: session),
     _ => throw ArgumentError('No page for $section yet'),
   };
@@ -165,16 +169,17 @@ class _Sidebar extends StatelessWidget {
             item.$3,
             active: active == item.$1,
             locked: !session.masterMode,
-            onTap: session.masterMode ? null : () => _toggleMasterMode(context),
+            onTap: session.masterMode ? _tapFor(context, item.$1) : () => _toggleMasterMode(context),
           ),
       ],
     );
   }
 
-  /// What tapping a main item does. Dashboard and Boxes open their pages, and the current page's item just closes
-  /// the drawer. Categories isn't built yet.
+  /// What tapping an item does. Dashboard, Boxes, Categories, and Buildings (Master mode only) open their
+  /// pages, and the current page's item just closes the drawer. The other items aren't built yet.
   VoidCallback? _tapFor(BuildContext context, Section section) {
-    if (section != Section.dashboard && section != Section.boxes) return null;
+    const built = {Section.dashboard, Section.boxes, Section.categories, Section.buildings};
+    if (!built.contains(section)) return null;
     return () {
       if (section != active) {
         _showSection(context, session, section);

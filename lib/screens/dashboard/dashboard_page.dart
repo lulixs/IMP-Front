@@ -1,15 +1,23 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
 import '../../api/api_exception.dart';
 import '../../models/dashboard.dart';
 import '../../session.dart';
+import '../../startup.dart';
 import '../../theme.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/common.dart';
 import 'dashboard_view.dart';
 
 // Dashboard Screen
+//
+// Loads GET /api/dashboard when it opens. It loads again (bug #9):
+// - when the employee comes back to it from another screen, like after deleting a box from Scan
+// - when the employee pulls down on it, for changes made on another tablet
+// During a reload the current numbers stay on screen. If a reload fails, they stay too, and the server's
+// sentence shows at the bottom of the screen.
 class DashboardPage extends StatefulWidget {
   final ApiClient? api;
 
@@ -25,61 +33,119 @@ class DashboardPage extends StatefulWidget {
   }
 }
 
-// Holds ApiClient and current request for DashbaordData
-class _DashboardPageState extends State<DashboardPage> {
-  late final ApiClient
-  _activeApi; // api that is being used throughout the whole process
-  late Future<DashboardData> _dashboard;
+// Holds ApiClient, the latest DashboardData, and whether it is loading.
+// RouteAware lets routeObserver call didPopNext when a screen on top of this one closes.
+class _DashboardPageState extends State<DashboardPage> with RouteAware {
+  late final ApiClient _activeApi; // api that is being used throughout the whole process
 
-  // Neither ApiClient nor _dashboard has an intial value, it promises it will when init runs
-  // ApiClient created and _dashboard awaits the data
+  DashboardData? _data; // the latest numbers, null until the first load works
+  String? _error; // why the first load failed, shown instead of the cards
+  bool _loading = true; // only true for the first load (the spinner)
+
+  ModalRoute<void>? _route; // the route this page is on, so it can stop listening in dispose
+
   @override
   void initState() {
     super.initState();
     _activeApi = widget.api ?? ApiClient();
-    _dashboard = _load();
+    _firstLoad();
   }
 
-  // Fetches the DashbaordData using GET method for Map
-  // Uses fromJson to tranlate Map into DashboardData
-  Future<DashboardData> _load() async {
+  // Starts listening once the page knows which route it is on
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null && route != _route) {
+      if (_route != null) routeObserver.unsubscribe(this);
+      _route = route;
+      routeObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void dispose() {
+    routeObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  // The screen on top of the dashboard closed (a box page, the scanner), so the counts may have changed
+  @override
+  void didPopNext() {
+    _reload();
+  }
+
+  // Fetches the DashboardData using GET method for Map
+  // Uses fromJson to translate Map into DashboardData
+  Future<DashboardData> _fetch() async {
     final json = await _activeApi.get('/api/dashboard', screen: 'Dashboard');
     return DashboardData.fromJson(json as Map<String, dynamic>);
   }
 
-  // Starts a new request and redraws the page
-  void _retry() {
+  // The first load, and Try again after it failed: spinner, then the cards or the error view
+  Future<void> _firstLoad() async {
     setState(() {
-      _dashboard = _load();
+      _loading = true;
+      _error = null;
     });
+    try {
+      final data = await _fetch();
+      if (!mounted) return;
+      setState(() {
+        _data = data;
+        _loading = false;
+      });
+    } catch (error) {
+      debugPrint('Dashboard load failed: $error');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error is ApiException ? error.message : 'The dashboard data could not be read.';
+      });
+    }
+  }
+
+  // Coming back and pull to refresh: the current numbers stay until the new ones arrive
+  Future<void> _reload() async {
+    // Nothing on screen yet (the first load failed or is still going), so use the normal load
+    if (_data == null) {
+      if (!_loading) await _firstLoad();
+      return;
+    }
+    try {
+      final data = await _fetch();
+      if (!mounted) return;
+      setState(() => _data = data);
+    } catch (error) {
+      debugPrint('Dashboard reload failed: $error');
+      if (!mounted) return;
+      // A set code means ApiClient already opened another screen (D-168), so there is nothing to say here
+      if (error is ApiException && error.code != null) return;
+      final message = error is ApiException ? error.message : 'The dashboard data could not be read.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppShell(
-      session: widget.session,
-      active: Section.dashboard,
-      child: FutureBuilder<DashboardData>(
-        future: _dashboard,
-        builder: (context, snapshot) {
-          // Waiting for the server (spinning circle)
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          // Something went wrong, prints error
-          if (snapshot.hasError) {
-            final error = snapshot.error;
-            debugPrint('Dashboard load failed: $error');
-            final message = error is ApiException
-                ? error.message
-                : 'The dashboard data could not be read.';
-            return _LoadError(message: message, onRetry: _retry);
-          }
-          // data arrives, as promised (! promises snapshot.data)
-          return DashboardView(data: snapshot.data!);
-        },
-      ),
-    );
+    final data = _data;
+    final Widget body;
+    if (data != null) {
+      // Pull down to load the numbers again. Mouse dragging is allowed too, so it also works in Chrome.
+      body = ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(
+          dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.trackpad},
+        ),
+        child: RefreshIndicator(onRefresh: _reload, child: DashboardView(data: data)),
+      );
+    } else if (_loading) {
+      // Waiting for the server (spinning circle)
+      body = const Center(child: CircularProgressIndicator());
+    } else {
+      // Something went wrong the first time
+      body = _LoadError(message: _error ?? 'The dashboard data could not be read.', onRetry: _firstLoad);
+    }
+    return AppShell(session: widget.session, active: Section.dashboard, child: body);
   }
 }
 

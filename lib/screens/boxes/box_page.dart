@@ -277,49 +277,55 @@ class _BoxPageState extends State<BoxPage> {
                 ),
                 const SizedBox(width: 16),
 
-                // title and subtitle stack
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                // title and subtitle stack. Expanded, so on a narrow tablet the title wraps instead of pushing
+                // Print label and the QR code off the screen.
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
 
-                    // box title and number
-                    Text(
-                      'Box ${boxNumber(widget.box.id)}',
-                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
+                      // box title and number
+                      Text(
+                        'Box ${boxNumber(widget.box.id)}',
+                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      // Wrap, not Row: the tags move to a second line when the title has little room
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        runSpacing: 6,
+                        children: [
 
-                        // box name
-                        Text('${widget.box.category.name} · '),
+                          // box name
+                          Text('${widget.box.category.name} · '),
 
-                        // box for labeling: racked or unracked
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: _isRacked ? AppColors.ink : AppColors.panel,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            _isRacked ? 'Racked' : 'Unracked',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: _isRacked ? AppColors.onInk : AppColors.ink,
+                          // box for labeling: racked or unracked
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: _isRacked ? AppColors.ink : AppColors.panel,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              _isRacked ? 'Racked' : 'Unracked',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: _isRacked ? AppColors.onInk : AppColors.ink,
+                              ),
                             ),
                           ),
-                        ),
 
-                        // shows only while something is changed and not saved
-                        if (_hasChanges) ...[
-                          const SizedBox(width: 8),
-                          const _OutlineTag('Unsaved changes'),
+                          // shows only while something is changed and not saved
+                          if (_hasChanges) ...[
+                            const SizedBox(width: 8),
+                            const _OutlineTag('Unsaved changes'),
+                          ],
                         ],
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 16),
 
                 // print button, then the box's QR code like wireframe 06a
                 OutlinedButton.icon(

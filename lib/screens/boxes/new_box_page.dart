@@ -25,12 +25,18 @@ class NewBoxPage extends StatefulWidget {
   /// (week 13 plugs printing in) and opens the new box.
   final Future<void> Function(NewBox box) onSaveAndPrint;
 
+  /// Called when "+ New category" is tapped. Connect opens the add popup and returns the category the server made,
+  /// or null if the popup was cancelled. The page adds it to the dropdown and selects it. When this is null the
+  /// link is inactive.
+  final Future<Category?> Function()? onNewCategory;
+
   const NewBoxPage({
     super.key,
     required this.categories,
     required this.buildings,
     required this.onSave,
     required this.onSaveAndPrint,
+    this.onNewCategory,
   });
 
   @override
@@ -38,8 +44,14 @@ class NewBoxPage extends StatefulWidget {
 }
 
 class _NewBoxPageState extends State<NewBoxPage> {
+  // The category list, which grows when the employee adds one with "+ New category"
+  late List<Category> _categories = widget.categories;
+
   // The form's memory. Null means the employee hasn't chosen yet.
   int? _categoryId;
+
+  // Changed when a new category is selected by the page, so the dropdown picks up the new choice
+  int _categoryPicks = 0;
   int? _buildingId;
   int? _shelfLevel;
   Fullness? _fullness;
@@ -84,6 +96,20 @@ class _NewBoxPageState extends State<NewBoxPage> {
     setState(() {
       _since = DateTime(picked.year, picked.month, picked.day);
       _sinceText.text = formatDate(_since);
+    });
+  }
+
+  // Opens the add popup. The new category joins the list in name order and is chosen right away.
+  Future<void> _newCategory() async {
+    final add = widget.onNewCategory;
+    if (add == null || _saving) return;
+    final created = await add();
+    if (created == null || !mounted) return;
+    setState(() {
+      _categories = [..._categories, created]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      _categoryId = created.id;
+      _categoryPicks++;
     });
   }
 
@@ -181,27 +207,37 @@ class _NewBoxPageState extends State<NewBoxPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Category, with the link to add one. The link does nothing yet: week 13 wires it.
+        // Category, with the link that opens the add popup
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const FieldLabel('Category *'),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                '+ New category',
-                style: TextStyle(fontSize: 13, color: AppColors.ink3, decoration: TextDecoration.underline),
+            InkWell(
+              onTap: widget.onNewCategory == null || _saving ? null : _newCategory,
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                child: Text(
+                  '+ New category',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: widget.onNewCategory == null ? AppColors.ink3 : AppColors.ink,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
               ),
             ),
           ],
         ),
         DropdownButtonFormField<int>(
+          // A new key makes the dropdown start over from [_categoryId], which initialValue alone doesn't do
+          key: ValueKey('category-$_categoryPicks'),
           isExpanded: true,
           initialValue: _categoryId,
           hint: const Text('Choose a category'),
           decoration: InputDecoration(errorText: _submitted && _categoryId == null ? 'Choose a category.' : null),
           items: [
-            for (final c in widget.categories)
+            for (final c in _categories)
               DropdownMenuItem(value: c.id, child: Text(c.symbol == null ? c.name : '${c.symbol} ${c.name}')),
           ],
           onChanged: (id) => setState(() => _categoryId = id),
