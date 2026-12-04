@@ -14,7 +14,7 @@ class StoreSettings {
   });
 
   /// The limits from settings.md. The server checks them too.
-  static const maxAlertThresholdDays = 3650;
+  static const maxAlertThresholdDays = 365;
   static const maxIdleTimeoutMinutes = 60;
   static const maxSessionTokenHours = 24;
   static const maxDeviceTokenDays = 365;

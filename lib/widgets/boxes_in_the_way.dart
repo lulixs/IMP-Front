@@ -49,7 +49,7 @@ class BoxesInTheWayList extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Row(
                     children: [
-                      SizedBox(width: 130, child: Text(boxNumber(boxes[i].id), style: _mono)),
+                      SizedBox(width: 130, child: Text('Box ${boxNumber(boxes[i].id)}', style: _mono)),
                       Text(boxes[i].isDeleted ? 'soft-deleted' : 'active', style: _mono),
                     ],
                   ),
