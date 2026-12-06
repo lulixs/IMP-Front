@@ -89,8 +89,8 @@ void main() {
     final body = saved.single.toJson();
     expect(body['fullness'], 'HALF');
     expect(body['notes'], 'Kids sizes');
-    expect(body['categoryId'], 1);
-    expect(body['buildingId'], 2);
+    expect(body['categoryID'], 1);
+    expect(body['buildingID'], 2);
     expect(body['isRacked'], isTrue);
     expect(body['lastUpdatedAt'], '2026-10-07T18:05:00.000Z');
     expect(saveButton(tester).onPressed, isNull);

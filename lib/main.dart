@@ -213,8 +213,9 @@ class _ImpAppState extends State<ImpApp> {
     openFresh(DashboardPage(api: _api, session: session));
   }
 
-  /// Both tokens are saved: open the dashboard as the saved employee, with Master mode off, and tell the server
-  /// so it agrees.
+  /// Both tokens are saved: tell the server Master mode is off and load the saved employee's preferences, then
+  /// open the dashboard as that employee, with Master mode off. The start spinner stays up meanwhile, so the
+  /// dashboard first shows in their theme, as it does after sign-in.
   Future<void> _openSavedDashboard() async {
     final employee = await _tokens.readEmployee();
     // A session token with no saved employee can't fill the sidebar, so sign in again.
@@ -223,14 +224,15 @@ class _ImpAppState extends State<ImpApp> {
       openFresh(_employeeSignIn());
       return;
     }
-    _openDashboard(Session(employeeId: employee.id, employeeName: employee.name, auth: _auth));
     try {
       await _auth.masterModeOff();
     } on ApiException catch (e) {
-      // Master mode is already off in the app, and the server can't be reached to agree. If the session ended,
-      // ApiClient has opened employee sign-in, so there are no preferences to load.
+      // If the server can't be reached to agree, the app carries on with Master mode off. If the session ended,
+      // ApiClient has opened employee sign-in, so there is no dashboard to open.
       if (e.code != null) return;
     }
-    await _loadPreferences();
+    if (await _loadPreferences()) {
+      _openDashboard(Session(employeeId: employee.id, employeeName: employee.name, auth: _auth));
+    }
   }
 }

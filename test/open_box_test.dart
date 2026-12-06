@@ -187,8 +187,8 @@ void main() {
 
       expect(requests, contains('PUT /api/boxes/6789'));
       expect(putBodies.single, {
-        'categoryId': 1,
-        'buildingId': 2,
+        'categoryID': 1,
+        'buildingID': 2,
         'shelfLetter': 'A',
         'shelfLevel': 2,
         'fullness': 'HALF',

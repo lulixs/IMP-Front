@@ -43,9 +43,9 @@ The team tests on a tablet-sized emulator called `IMP_Tablet` (D-161). A virtual
    ```
 4. Open `IMP_Tablet.avd/config.ini` in your `.android/avd` folder and set these lines (they already exist, only the values change):
    ```
-   hw.lcd.width=1200
-   hw.lcd.height=1920
-   hw.lcd.density=240
+   hw.lcd.width=1600
+   hw.lcd.height=2560
+   hw.lcd.density=320
    hw.keyboard=yes
    hw.gpu.enabled=yes
    ```
@@ -132,9 +132,11 @@ lib/
 └── widgets/
     ├── app_shell.dart     sidebar and bottom bar around the main pages
     ├── boxes_in_the_way.dart  the boxes that block a building or category delete, and their popup
+    ├── box_helpers.dart   the shelf letter typing rules and the MM/DD/YY date format
     └── common.dart        small pieces shared by every screen
 test/                      tests for the screens, widgets, and models
 prototype/                 the old click-through app, kept as a guide for style and layout
+test_labels/               printed test labels (IMP-1, IMP-19, and one that isn't a box label) for trying the scanner
 ```
 
 ## Claude prompt logs
