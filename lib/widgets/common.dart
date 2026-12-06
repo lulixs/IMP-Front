@@ -47,7 +47,7 @@ class Hint extends StatelessWidget {
       padding: const EdgeInsets.only(top: 6),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: AppColors.ink3),
+        style: TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: AppColors.ink3),
       ),
     );
   }
@@ -64,8 +64,8 @@ class NoteBox extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFEFEF),
-        border: Border.all(color: const Color(0xFFA9A9A9), width: 1.5),
+        color: AppColors.note,
+        border: Border.all(color: AppColors.noteBorder, width: 1.5),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(text, style: const TextStyle(fontSize: 13, height: 1.45)),
@@ -92,7 +92,7 @@ class ErrorBox extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, size: 20, color: AppColors.ink),
+          Icon(Icons.error_outline, size: 20, color: AppColors.ink),
           const SizedBox(width: 10),
           Expanded(child: Text(message, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
         ],
@@ -117,7 +117,7 @@ class PrimaryButton extends StatelessWidget {
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.ink,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.onInk,
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
         child: Text(label),
@@ -143,7 +143,7 @@ class SecondaryButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: AppColors.card,
           foregroundColor: AppColors.ink,
-          side: const BorderSide(color: AppColors.ink, width: 1.5),
+          side: BorderSide(color: AppColors.ink, width: 1.5),
           textStyle: const TextStyle(fontSize: 15),
         ),
         child: Text(label),
@@ -195,7 +195,7 @@ Future<bool> showConfirmPopup(
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.ink, width: 2),
+        side: BorderSide(color: AppColors.ink, width: 2),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 470),

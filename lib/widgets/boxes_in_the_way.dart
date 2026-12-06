@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../appearance.dart';
 import '../theme.dart';
 import 'common.dart';
 
@@ -48,7 +49,7 @@ class BoxesInTheWayList extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Row(
                     children: [
-                      SizedBox(width: 130, child: Text('Box #${boxes[i].id}', style: _mono)),
+                      SizedBox(width: 130, child: Text('Box ${boxNumber(boxes[i].id)}', style: _mono)),
                       Text(boxes[i].isDeleted ? 'soft-deleted' : 'active', style: _mono),
                     ],
                   ),
@@ -61,7 +62,8 @@ class BoxesInTheWayList extends StatelessWidget {
   }
 }
 
-const _mono = TextStyle(fontFamily: 'monospace', fontSize: 14, color: AppColors.ink);
+// A getter, not a constant, so it follows the theme in use.
+TextStyle get _mono => TextStyle(fontFamily: 'monospace', fontSize: 14, color: AppColors.ink);
 
 /// The popup for a delete the server refused because boxes still use the thing (wireframe 11a):
 /// [title], the server's sentence, the boxes, and OK.
@@ -79,7 +81,7 @@ Future<void> showBoxesInTheWayPopup(
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.ink, width: 2),
+        side: BorderSide(color: AppColors.ink, width: 2),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 470),

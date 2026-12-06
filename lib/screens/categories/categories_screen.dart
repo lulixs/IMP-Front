@@ -164,7 +164,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             ),
             // The loading wheel, which also stops taps until the server answers
             if (_waiting) ...[
-              const Positioned.fill(child: ModalBarrier(dismissible: false, color: AppColors.overlay)),
+              Positioned.fill(child: ModalBarrier(dismissible: false, color: AppColors.overlay)),
               const Center(child: CircularProgressIndicator()),
             ],
           ],

@@ -166,7 +166,7 @@ class _LoadError extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.cloud_off_outlined,
                 size: 40,
                 color: AppColors.ink3,
@@ -180,7 +180,7 @@ class _LoadError extends StatelessWidget {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13.5, color: AppColors.ink2),
+                style: TextStyle(fontSize: 13.5, color: AppColors.ink2),
               ),
               // Try again button, when pressed runs _retry
               const SizedBox(height: 18),

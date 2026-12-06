@@ -42,20 +42,20 @@ class CategoryCard extends StatelessWidget {
                 TextSpan(text: c.total == 1 ? ' racked box' : ' racked boxes'),
               ],
             ),
-            style: const TextStyle(fontSize: 14, color: AppColors.ink2),
+            style: TextStyle(fontSize: 14, color: AppColors.ink2),
           ),
           const SizedBox(height: 9),
           _FullnessBar(full: c.fullCount, half: c.halfCount, empty: c.emptyCount),
           const SizedBox(height: 7),
           Text(
             '${c.fullCount} full   ${c.halfCount} half   ${c.emptyCount} empty',
-            style: const TextStyle(fontSize: 12, color: AppColors.ink2),
+            style: TextStyle(fontSize: 12, color: AppColors.ink2),
           ),
           const SizedBox(height: 14),
           if (c.storedTooLongCount > 0)
             _Tag('${c.storedTooLongCount} stored too long')
           else
-            const Text('No alerts', style: TextStyle(fontSize: 12, color: AppColors.ink3)),
+            Text('No alerts', style: TextStyle(fontSize: 12, color: AppColors.ink3)),
         ],
       ),
     );
@@ -110,7 +110,7 @@ class _Tag extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white),
+        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.onInk),
       ),
     );
   }

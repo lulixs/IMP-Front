@@ -116,7 +116,7 @@ class _CategoryDialogState<T> extends State<_CategoryDialog<T>> {
         insetPadding: const EdgeInsets.all(16),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.ink, width: 2),
+          side: BorderSide(color: AppColors.ink, width: 2),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 470),
@@ -144,9 +144,9 @@ class _CategoryDialogState<T> extends State<_CategoryDialog<T>> {
                 const Hint('Must be different from every other category'),
                 const SizedBox(height: 18),
                 Text.rich(
-                  const TextSpan(
+                  TextSpan(
                     children: [
-                      TextSpan(text: 'Symbol', style: TextStyle(fontWeight: FontWeight.w700)),
+                      const TextSpan(text: 'Symbol', style: TextStyle(fontWeight: FontWeight.w700)),
                       TextSpan(text: ' (optional)', style: TextStyle(color: AppColors.ink2)),
                     ],
                   ),
@@ -168,7 +168,7 @@ class _CategoryDialogState<T> extends State<_CategoryDialog<T>> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: _symbol == null
-                          ? const Icon(Icons.emoji_emotions_outlined, color: AppColors.ink4)
+                          ? Icon(Icons.emoji_emotions_outlined, color: AppColors.ink4)
                           : Text(_symbol!, style: const TextStyle(fontSize: 30)),
                     ),
                     SecondaryButton('Choose emoji', expand: false, onPressed: _busy ? null : _chooseEmoji),

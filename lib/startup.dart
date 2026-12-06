@@ -95,14 +95,14 @@ class _StartPageState extends State<StartPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.ink3),
+                      Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.ink3),
                       const SizedBox(height: 12),
                       const Text("Couldn't start IMP", style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 6),
                       Text(
                         error,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 13.5, color: AppColors.ink2),
+                        style: TextStyle(fontSize: 13.5, color: AppColors.ink2),
                       ),
                       const SizedBox(height: 18),
                       PrimaryButton('Try again', onPressed: _retry),

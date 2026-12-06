@@ -98,7 +98,7 @@ class _NewBoxScreenState extends State<NewBoxScreen> {
         ),
         // The loading wheel, which also stops taps until the server answers
         if (_waiting) ...[
-          const ModalBarrier(dismissible: false, color: AppColors.overlay),
+          ModalBarrier(dismissible: false, color: AppColors.overlay),
           const Center(child: CircularProgressIndicator()),
         ],
       ],
