@@ -6,6 +6,9 @@ import '../theme.dart';
 /// [onTap] runs, then the color fades. The bottom bar buttons darken, and the sidebar items fill with the
 /// selected item's color.
 ///
+/// With a [pressedChild], the button's contents change inside the same circle as it grows, so text can turn to
+/// a color that shows on the fill at the same moment the fill reaches it.
+///
 /// [onTap] waits for the fill to finish, or a new page would cover the animation before anyone saw it.
 /// With no [onTap], for something not built yet, it doesn't animate.
 class PressFill extends StatefulWidget {
@@ -19,12 +22,17 @@ class PressFill extends StatefulWidget {
 
   final Widget child;
 
+  /// The button's contents as they look on the fill, such as the same text in a color that shows on it. Without
+  /// one, [child] stays as it is and the fill is drawn behind it.
+  final Widget? pressedChild;
+
   const PressFill({
     super.key,
     required this.onTap,
     this.borderRadius = BorderRadius.zero,
     this.color,
     required this.child,
+    this.pressedChild,
   });
 
   @override
@@ -33,7 +41,7 @@ class PressFill extends StatefulWidget {
 
 class _PressFillState extends State<PressFill> with TickerProviderStateMixin {
   // 0 is no circle, 1 is a circle that covers the whole button
-  late final _fill = AnimationController(vsync: this, duration: const Duration(milliseconds: 160));
+  late final _fill = AnimationController(vsync: this, duration: const Duration(milliseconds: 100));
 
   // 1 while pressed, fading to 0 after the button acts
   late final _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 220), value: 1);
@@ -90,19 +98,75 @@ class _PressFillState extends State<PressFill> with TickerProviderStateMixin {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: enabled ? _tap : null,
-          child: CustomPaint(
-            painter: _FillPainter(
-              fill: _fill,
-              fade: _fade,
-              borderRadius: widget.borderRadius,
-              color: widget.color ?? AppColors.pressShade,
-            ),
-            child: widget.child,
-          ),
+          child: widget.pressedChild == null ? _paintedBehind() : _drawnOnTop(widget.pressedChild!),
         ),
       ),
     );
   }
+}
+
+/// The fill painted behind the contents, for a see-through shade that leaves them showing.
+extension on _PressFillState {
+  Widget _paintedBehind() {
+    return CustomPaint(
+      painter: _FillPainter(
+        fill: _fill,
+        fade: _fade,
+        borderRadius: widget.borderRadius,
+        color: widget.color ?? AppColors.pressShade,
+      ),
+      child: widget.child,
+    );
+  }
+
+  /// The fill and the pressed contents in a circle laid over the button, so both grow together. The pressed
+  /// copy only exists while the circle shows, so the button's text is never there twice the rest of the time.
+  Widget _drawnOnTop(Widget pressed) {
+    return Stack(
+      children: [
+        widget.child,
+        AnimatedBuilder(
+          animation: Listenable.merge([_fill, _fade]),
+          builder: (context, _) => Positioned.fill(
+            child: _fill.value == 0 || _fade.value == 0
+                ? const SizedBox.shrink()
+                : IgnorePointer(
+                    child: ExcludeSemantics(
+                      child: FadeTransition(
+                        opacity: _fade,
+                        child: ClipPath(
+                          clipper: _CircleClipper(_fill, widget.borderRadius),
+                          child: ColoredBox(color: widget.color ?? AppColors.pressShade, child: pressed),
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The growing press circle, inside the button's corners.
+class _CircleClipper extends CustomClipper<Path> {
+  final Animation<double> fill;
+  final BorderRadius borderRadius;
+
+  _CircleClipper(this.fill, this.borderRadius) : super(reclip: fill);
+
+  @override
+  Path getClip(Size size) {
+    final center = size.center(Offset.zero);
+    // Half the diagonal reaches every corner, so at 1 the circle covers the whole button.
+    final radius = center.distance * Curves.easeOut.transform(fill.value);
+    final circle = Path()..addOval(Rect.fromCircle(center: center, radius: radius));
+    final corners = Path()..addRRect(borderRadius.toRRect(Offset.zero & size));
+    return Path.combine(PathOperation.intersect, circle, corners);
+  }
+
+  @override
+  bool shouldReclip(_CircleClipper old) => old.fill != fill || old.borderRadius != borderRadius;
 }
 
 /// Paints the press circle behind the button's contents, clipped to its corners.

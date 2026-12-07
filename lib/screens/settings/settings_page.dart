@@ -386,7 +386,8 @@ class _Card extends StatelessWidget {
   }
 }
 
-/// A small circle in a theme's colors, so the theme buttons show what each one looks like.
+/// A small circle in a theme's colors, so the theme buttons show what each one looks like: its selected sidebar
+/// item's color, ringed with its sidebar.
 class _Swatch extends StatelessWidget {
   final AppPalette palette;
   const _Swatch(this.palette);
@@ -398,8 +399,8 @@ class _Swatch extends StatelessWidget {
       height: 16,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: palette.panel,
-        border: Border.all(color: palette.ink, width: 4),
+        color: palette.navOn,
+        border: Border.all(color: palette.sidebar, width: 4),
       ),
     );
   }

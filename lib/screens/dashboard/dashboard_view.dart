@@ -39,14 +39,14 @@ class DashboardView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(24, 30, 24, 16),
+          padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Dashboard', style: TextStyle(fontSize: 30, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+              const Text('Dashboard', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              Text(_headline(), style: TextStyle(fontSize: 13, color: AppColors.ink2)),
+              Text(_headline(), style: TextStyle(fontSize: 14, color: AppColors.ink2)),
             ],
           ),
         ),

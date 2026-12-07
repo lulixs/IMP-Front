@@ -77,6 +77,8 @@ class _ImpAppState extends State<ImpApp> {
       navigatorObservers: [routeObserver],
       debugShowCheckedModeBanner: false,
       theme: buildTheme(appearance.theme),
+      // A new theme shows at once. Flutter's usual fade between themes lags on the tablet.
+      themeAnimationDuration: Duration.zero,
       // Every screen can reach the shared ApiClient, for helpers like openBox
       builder: (context, child) => ApiScope(api: _api, child: child!),
       routes: {AppShell.switchUserRoute: (_) => _employeeSignIn()},

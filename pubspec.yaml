@@ -63,10 +63,6 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # The Rift logo in Nord colors, drawn at 3 times its 140 point width so it stays sharp on the tablet.
-  assets:
-    - assets/images/logo_nord.png
-
   # Inter, the font on the IMP Style Directions page (SIL Open Font License, see assets/fonts/OFL.txt).
   fonts:
     - family: Inter

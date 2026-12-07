@@ -90,7 +90,7 @@ void main() {
     await showPage(tester);
 
     expect(find.text('Page: dashboard'), findsOneWidget);
-    for (final label in ['Dashboard', 'Boxes', 'Categories', 'MASTER ONLY', 'Accounts', 'Audit Log']) {
+    for (final label in ['Dashboard', 'Boxes', 'Categories', 'MASTER PAGES', 'Accounts', 'Audit Log']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(locks, findsNWidgets(5), reason: 'Master mode starts off, so the Master-only items are locked');

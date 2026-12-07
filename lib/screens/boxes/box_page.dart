@@ -310,7 +310,7 @@ class _BoxPageState extends State<BoxPage> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: _isRacked ? AppColors.accent : AppColors.panel,
+                              color: _isRacked ? AppColors.tag : AppColors.panel,
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Text(
@@ -318,7 +318,7 @@ class _BoxPageState extends State<BoxPage> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: _isRacked ? AppColors.onAccent : AppColors.ink,
+                                color: _isRacked ? AppColors.onTag : AppColors.ink,
                               ),
                             ),
                           ),
@@ -418,7 +418,7 @@ class _BoxPageState extends State<BoxPage> {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             decoration: BoxDecoration(
               color: AppColors.soft,
-              border: Border(top: BorderSide(color: AppColors.line)),
+              border: Border(top: BorderSide(color: AppColors.barLine)),
             ),
             child: Row(
               children: [

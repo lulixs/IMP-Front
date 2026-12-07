@@ -14,6 +14,7 @@ import '../session.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'press_fill.dart';
+import 'rift_logo.dart';
 
 /// Every page the sidebar can open. Settings has no item in the list: the name card at the bottom opens it.
 enum Section { dashboard, boxes, categories, accounts, buildings, devices, deleted, audit, settings }
@@ -77,6 +78,7 @@ class AppShell extends StatelessWidget {
         backgroundColor: AppColors.page,
         appBar: AppBar(
           backgroundColor: AppColors.sidebar,
+          foregroundColor: AppColors.sidebarInk,
           title: const Text('IMP', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
         drawer: Drawer(backgroundColor: AppColors.sidebar, width: 220, child: SafeArea(child: sidebar)),
@@ -131,19 +133,21 @@ class _Sidebar extends StatelessWidget {
   }
 
   Widget _build(BuildContext context, Widget? _) {
+    // No padding at the sides, so the items reach both edges of the sidebar. The name card keeps a margin.
     return Container(
       color: AppColors.sidebar,
-      padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
+      padding: const EdgeInsets.only(top: 20),
       child: Column(
         children: [
           Expanded(child: _navList(context)),
-          const SizedBox(height: 8),
-          _UserCard(
-            session: session,
-            settingsOpen: active == Section.settings,
-            onMasterTag: () => _toggleMasterMode(context),
-            onSettings: () => _openSettings(context),
-            onSwitchUser: () => _switchUser(context),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: _UserCard(
+              session: session,
+              onMasterTag: () => _toggleMasterMode(context),
+              onSettings: () => _openSettings(context),
+              onSwitchUser: () => _switchUser(context),
+            ),
           ),
         ],
       ),
@@ -154,26 +158,30 @@ class _Sidebar extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        // The theme's logo, 140 wide like the style page, or the plain IMP box for a theme without one
-        Center(
-          child: appearance.theme.logo == null
-              ? const Logo()
-              : Image.asset(appearance.theme.logo!, width: 140, semanticLabel: 'Rift logo'),
-        ),
+        // The Rift logo in the theme's colors, 140 wide like the style page
+        const Center(child: RiftLogo(width: 140)),
         const SizedBox(height: 18),
-        for (final item in _mainItems) _NavItem(item.$2, item.$3, active: active == item.$1, onTap: _tapFor(context, item.$1)),
+        for (final (i, item) in _mainItems.indexed)
+          _NavItem(item.$2, item.$3, first: i == 0, active: active == item.$1, onTap: _tapFor(context, item.$1)),
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 10),
           child: Text(
-            'MASTER ONLY',
-            style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: 1.44, color: AppColors.ink3),
+            'MASTER PAGES',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.2,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.44,
+              color: AppColors.sidebarMuted,
+            ),
           ),
         ),
         // Locked while Master mode is off. Tapping a locked one offers to turn Master mode on (D-094).
-        for (final item in _masterItems)
+        for (final (i, item) in _masterItems.indexed)
           _NavItem(
             item.$2,
             item.$3,
+            first: i == 0,
             active: active == item.$1,
             locked: !session.masterMode,
             onTap: session.masterMode ? _tapFor(context, item.$1) : () => _toggleMasterMode(context),
@@ -271,15 +279,11 @@ class _Sidebar extends StatelessWidget {
 /// Switch user.
 class _UserCard extends StatelessWidget {
   final Session session;
-
-  /// Outlines the name while Settings is the open page.
-  final bool settingsOpen;
   final VoidCallback onMasterTag;
   final VoidCallback onSettings;
   final VoidCallback onSwitchUser;
   const _UserCard({
     required this.session,
-    required this.settingsOpen,
     required this.onMasterTag,
     required this.onSettings,
     required this.onSwitchUser,
@@ -288,20 +292,20 @@ class _UserCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = session.masterMode;
-    final tagColor = on ? AppColors.onAccent : AppColors.ink;
+    final tagColor = on ? AppColors.onNavOn : AppColors.sidebarInk;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppColors.page,
+        color: AppColors.userCard,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         children: [
-          // Filled with the accent when Master mode is on, outlined when it is off.
+          // Filled like the selected sidebar item when Master mode is on, outlined when it is off.
           Material(
-            color: on ? AppColors.accent : Colors.transparent,
-            shape: StadiumBorder(side: BorderSide(color: on ? AppColors.accent : AppColors.ink, width: 1.5)),
+            color: on ? AppColors.navOn : Colors.transparent,
+            shape: StadiumBorder(side: BorderSide(color: on ? AppColors.navOn : AppColors.sidebarInk, width: 1.5)),
             child: InkWell(
               customBorder: const StadiumBorder(),
               onTap: onMasterTag,
@@ -329,39 +333,33 @@ class _UserCard extends StatelessWidget {
           // The nameplate: tapping the picture or the name opens Settings.
           Material(
             color: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-              side: BorderSide(color: settingsOpen ? AppColors.ink : Colors.transparent, width: 1.5),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
               onTap: onSettings,
-              child: Tooltip(
-                message: 'Settings',
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
-                  child: Column(
-                    children: [
-                      Avatar(session.employeeName),
-                      const SizedBox(height: 7),
-                      Text(
-                        session.employeeName,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.settings_outlined, size: 13, color: AppColors.ink2),
-                          const SizedBox(width: 4),
-                          Flexible(child: Text('Settings', style: TextStyle(fontSize: 12, color: AppColors.ink2))),
-                        ],
-                      ),
-                    ],
-                  ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
+                child: Column(
+                  children: [
+                    Avatar(session.employeeName),
+                    const SizedBox(height: 7),
+                    Text(
+                      session.employeeName,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.sidebarInk),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.settings_outlined, size: 13, color: AppColors.sidebarMuted),
+                        const SizedBox(width: 4),
+                        Flexible(child: Text('Settings', style: TextStyle(fontSize: 12, color: AppColors.sidebarMuted))),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -373,8 +371,8 @@ class _UserCard extends StatelessWidget {
               onPressed: onSwitchUser,
               style: OutlinedButton.styleFrom(
                 backgroundColor: Colors.transparent,
-                foregroundColor: AppColors.ink,
-                side: BorderSide(color: AppColors.ink, width: 1.5),
+                foregroundColor: AppColors.sidebarInk,
+                side: BorderSide(color: AppColors.sidebarInk, width: 1.5),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -398,49 +396,56 @@ class _NavItem extends StatelessWidget {
   /// Makes the item a button. Null for items that don't do anything yet.
   final VoidCallback? onTap;
 
-  const _NavItem(this.label, this.icon, {required this.active, this.locked = false, this.onTap});
+  /// The top item of its group, which also gets a line above it.
+  final bool first;
+
+  const _NavItem(this.label, this.icon, {required this.active, this.first = false, this.locked = false, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.onAccent : (locked ? AppColors.ink3 : AppColors.ink);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: Material(
-        // The selected item is filled with the accent. Locked items have a faint outline, the rest have none.
-        color: active ? AppColors.accent : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: locked ? BorderSide(color: AppColors.card) : BorderSide.none,
-        ),
-        // Fills with the selected color from the center when pressed, so it turns into the selected item
-        child: PressFill(
-          borderRadius: BorderRadius.circular(10),
-          color: AppColors.accent,
-          onTap: onTap,
-          child: SizedBox(
-            height: 44,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  Icon(icon, size: 18, color: color),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      label,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: color,
-                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  if (locked) Icon(Icons.lock_outline, size: 13, color: color),
-                ],
+    final color = active ? AppColors.onNavOn : (locked ? AppColors.sidebarMuted : AppColors.sidebarInk);
+    final divider = BorderSide(color: AppColors.sidebarLine);
+    return Material(
+      // Square items the full width of the sidebar, stacked with a faint line between each. The selected item
+      // is filled with navOn.
+      color: active ? AppColors.navOn : Colors.transparent,
+      shape: Border(top: first ? divider : BorderSide.none, bottom: divider),
+      // Fills with the selected color from the center when pressed, so it turns into the selected item. The
+      // text and icon turn to the selected item's color inside the same circle, so they stay readable.
+      child: PressFill(
+        borderRadius: BorderRadius.zero,
+        color: AppColors.navOn,
+        onTap: onTap,
+        pressedChild: _content(AppColors.onNavOn),
+        child: _content(color),
+      ),
+    );
+  }
+
+  /// The icon, label, and lock in [color].
+  Widget _content(Color color) {
+    return SizedBox(
+      height: 44,
+      child: Padding(
+        // 16 at the sides, the same as the MASTER PAGES label above the second group
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: color,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
             ),
-          ),
+            if (locked) Icon(Icons.lock_outline, size: 13, color: color),
+          ],
         ),
       ),
     );
@@ -460,16 +465,16 @@ class _BottomBar extends StatelessWidget {
       height: 91,
       decoration: BoxDecoration(
         color: AppColors.soft,
-        border: Border(top: BorderSide(color: AppColors.line)),
+        border: Border(top: BorderSide(color: AppColors.barLine)),
       ),
       // Three equal parts with a line between each, one per button.
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(child: _BottomButton(Icons.qr_code_scanner, 'Scan', onTap: onScan)),
-          VerticalDivider(width: 1, thickness: 1, color: AppColors.line),
+          VerticalDivider(width: 1, thickness: 1, color: AppColors.barLine),
           Expanded(child: _BottomButton(Icons.search, 'Search', onTap: onSearch)),
-          VerticalDivider(width: 1, thickness: 1, color: AppColors.line),
+          VerticalDivider(width: 1, thickness: 1, color: AppColors.barLine),
           // Alerts is built in week 14. Give it an onTap here then.
           const Expanded(child: _BottomButton(Icons.notifications_none, 'Alerts')),
         ],

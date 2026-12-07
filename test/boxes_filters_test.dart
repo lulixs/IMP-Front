@@ -109,13 +109,13 @@ void main() {
     testWidgets('the Rack filter asks for racked, unracked, and all', (tester) async {
       await showPage(tester);
 
-      await pick(tester, rack, 'Rack: Racked');
+      await pick(tester, rack, 'Racked');
       expect(queries.last.rack, RackFilter.racked);
 
-      await pick(tester, rack, 'Rack: Unracked');
+      await pick(tester, rack, 'Unracked');
       expect(queries.last.rack, RackFilter.unracked);
 
-      await pick(tester, rack, 'Rack: All');
+      await pick(tester, rack, 'Racked/Unracked');
       expect(queries.last.rack, RackFilter.all);
       expect(queries.length, 3);
     });
@@ -135,7 +135,7 @@ void main() {
       await showPage(tester);
 
       await pick(tester, category, 'Coats');
-      await pick(tester, rack, 'Rack: Unracked');
+      await pick(tester, rack, 'Unracked');
       await pick(tester, sort, 'Newest first');
 
       final last = queries.last;

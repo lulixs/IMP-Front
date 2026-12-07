@@ -85,7 +85,7 @@ class CategoriesPage extends StatelessWidget {
           IconButton.filled(
             tooltip: 'New category',
             iconSize: 30,
-            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: AppColors.onInk),
+            style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.onAccent),
             icon: const Icon(Icons.add),
             onPressed: onAdd,
           ),
@@ -124,11 +124,6 @@ class CategoriesPage extends StatelessWidget {
           const SizedBox(height: 14),
         ],
         if (actionError != null) ErrorBox(actionError!),
-        const _InfoNote(
-          'Any employee can add a category or edit its name and symbol. Only the Master account can delete a '
-          'category, with Master mode on. Deleting is permanent and is blocked while any box, active or deleted, '
-          'uses the category.',
-        ),
         if (list.isEmpty && !loading)
           Padding(
             padding: const EdgeInsets.only(top: 24),
@@ -245,9 +240,9 @@ class _CategoryRow extends StatelessWidget {
         onPressed: onDelete,
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(96, 44),
-          backgroundColor: const Color(0xFFE2E2E2),
-          foregroundColor: AppColors.ink,
-          side: BorderSide(color: AppColors.ink, width: 1.5),
+          backgroundColor: AppColors.panel,
+          foregroundColor: AppColors.danger,
+          side: BorderSide(color: AppColors.dangerLine, width: 1.5),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
@@ -262,7 +257,7 @@ class _CategoryRow extends StatelessWidget {
         onPressed: null,
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(96, 44),
-          disabledBackgroundColor: const Color(0xFFEDEDED),
+          disabledBackgroundColor: AppColors.soft,
           disabledForegroundColor: AppColors.ink4,
           side: BorderSide(color: AppColors.line, width: 1.5),
           shape: const StadiumBorder(),
@@ -280,45 +275,3 @@ class _CategoryRow extends StatelessWidget {
   }
 }
 
-/// The gray note at the top of the list, with a dashed border like the wireframe.
-class _InfoNote extends StatelessWidget {
-  final String text;
-  const _InfoNote(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: CustomPaint(
-        foregroundPainter: _DashedBorderPainter(),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(color: const Color(0xFFEFEFEF), borderRadius: BorderRadius.circular(14)),
-          child: Text(text, style: const TextStyle(fontSize: 14, height: 1.45)),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.ink3
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final outline = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14)));
-    for (final metric in outline.computeMetrics()) {
-      double at = 0;
-      while (at < metric.length) {
-        canvas.drawPath(metric.extractPath(at, at + 5), paint);
-        at += 9;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
