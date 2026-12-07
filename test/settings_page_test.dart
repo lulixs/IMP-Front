@@ -41,6 +41,8 @@ void main() {
         'PUT /api/settings' => failSave ?? http.Response(request.body, 200),
         'GET /api/preferences' => http.Response('{"theme": "core", "boxNumberFormat": "short"}', 200),
         'PUT /api/preferences' => failSave ?? http.Response(request.body, 200),
+        // No box is stored too long under the new threshold
+        'GET /api/alerts' => http.Response('{"alertThresholdDays": 200, "boxes": []}', 200),
         _ => http.Response('{"error": "This address doesn\'t exist on the server."}', 404),
       };
     });
@@ -95,6 +97,36 @@ void main() {
     expect(jsonDecode(put.substring('PUT /api/settings '.length)),
         {'alertThresholdDays': 180, 'idleTimeoutMinutes': 15, 'sessionTokenHours': 8, 'deviceTokenDays': 90});
     expect(find.text('Store settings saved.'), findsOneWidget);
+  });
+
+  testWidgets('Saving a new alert threshold counts the Alerts badge again at once', (tester) async {
+    final session = await showPage(tester, masterMode: true);
+    session.alertCount = 6;
+
+    await tester.enterText(find.byKey(const ValueKey('setting-0')), '200');
+    await tester.pump();
+    final save = find.widgetWithText(FilledButton, 'Save settings');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(requests.last, 'GET /api/alerts ');
+    expect(session.alertCount, 0);
+  });
+
+  testWidgets('Saving without changing the alert threshold leaves the badge alone', (tester) async {
+    final session = await showPage(tester, masterMode: true);
+    session.alertCount = 6;
+
+    await tester.enterText(find.byKey(const ValueKey('setting-1')), '15');
+    await tester.pump();
+    final save = find.widgetWithText(FilledButton, 'Save settings');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(requests.where((r) => r.startsWith('GET /api/alerts')), isEmpty);
+    expect(session.alertCount, 6);
   });
 
   testWidgets('A value outside its limits says so and stops Save', (tester) async {

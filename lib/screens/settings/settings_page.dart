@@ -6,6 +6,7 @@ import '../../api/api_exception.dart';
 import '../../api/settings_api.dart';
 import '../../appearance.dart';
 import '../../idle_sign_out.dart';
+import '../../models/alert_list.dart';
 import '../../models/preferences.dart';
 import '../../models/store_settings.dart';
 import '../../session.dart';
@@ -164,14 +165,28 @@ class _SettingsPageState extends State<SettingsPage> {
     try {
       final saved = await _api.saveSettings(typed);
       if (!mounted) return;
+      final thresholdChanged = saved.alertThresholdDays != _saved?.alertThresholdDays;
       _fill(saved);
       setState(() => _saved = saved);
       _showMessage('Store settings saved.');
+      if (thresholdChanged) _refreshAlertCount();
     } on ApiException catch (e) {
       // A set code means ApiClient already opened another screen (D-168)
       if (e.code == null) _showMessage(e.message);
     } finally {
       if (mounted) setState(() => _savingStore = false);
+    }
+  }
+
+  /// A new alert threshold changes which boxes raise an alert, so the Alerts badge is counted again right away
+  /// (GET /api/alerts, IMP-Back docs/api/alerts.md) instead of waiting for the dashboard or the Alerts page.
+  Future<void> _refreshAlertCount() async {
+    try {
+      final json = await widget.api.get('/api/alerts', screen: 'Settings');
+      widget.session.alertCount = AlertList.fromJson(json as Map<String, dynamic>).boxes.length;
+    } catch (e) {
+      // The settings are saved either way. The badge catches up the next time the dashboard or Alerts page loads.
+      debugPrint('Alert count refresh failed: $e');
     }
   }
 
