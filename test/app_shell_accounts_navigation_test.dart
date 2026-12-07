@@ -1,0 +1,204 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:imp_app/screens/accounts/accounts_page.dart';
+import 'package:imp_app/screens/dashboard/dashboard_page.dart';
+import 'package:imp_app/session.dart';
+
+import 'accounts_test_support.dart';
+import 'box_test_support.dart';
+
+// The Accounts item in the sidebar. It is Master only: locked while Master mode is off (tapping it offers to turn
+// Master mode on), and it opens the Accounts page while Master mode is on.
+
+void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  Future<FakeAccountsServer> showDashboard(
+    WidgetTester tester, {
+    bool master = true,
+    Size size = const Size(1400, 2600),
+    Session? session,
+  }) async {
+    useScreen(tester, size);
+    final s = FakeAccountsServer();
+    await tester.pumpWidget(s.app(DashboardPage(api: s.api, session: session ?? s.session(master: master))));
+    await tester.pumpAndSettle();
+    return s;
+  }
+
+  Finder item(String label) => find.widgetWithText(InkWell, label);
+
+  bool highlighted(WidgetTester tester, String label) {
+    final text = tester.widget<Text>(find.descendant(of: item(label), matching: find.text(label)));
+    return text.style!.color == Colors.white;
+  }
+
+  bool canPop(WidgetTester tester) => tester.state<NavigatorState>(find.byType(Navigator).first).canPop();
+
+  group('Master mode on', () {
+    testWidgets('Accounts opens the Accounts page and loads the employees', (tester) async {
+      final s = await showDashboard(tester);
+
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AccountsPage), findsOneWidget);
+      expect(find.byType(DashboardPage), findsNothing);
+      expect(s.count('GET', '/api/employees'), 1);
+      expect(find.byType(AccountRow), findsNWidgets(5));
+    });
+
+    testWidgets('moves the highlight to Accounts', (tester) async {
+      await showDashboard(tester);
+      expect(highlighted(tester, 'Dashboard'), isTrue);
+
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      expect(highlighted(tester, 'Accounts'), isTrue);
+      expect(highlighted(tester, 'Dashboard'), isFalse);
+    });
+
+    testWidgets('replaces the page, so the stack does not grow', (tester) async {
+      await showDashboard(tester);
+
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      expect(canPop(tester), isFalse);
+    });
+
+    testWidgets('tapping Accounts again does not reload', (tester) async {
+      final s = await showDashboard(tester);
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      expect(s.count('GET', '/api/employees'), 1);
+      expect(find.byType(AccountRow), findsNWidgets(5));
+    });
+
+    testWidgets('Dashboard and Boxes still work from the Accounts page', (tester) async {
+      final s = await showDashboard(tester);
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(item('Dashboard'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(find.byType(AccountsPage), findsNothing);
+      expect(highlighted(tester, 'Dashboard'), isTrue);
+      expect(s.count('GET', '/api/dashboard'), 2);
+    });
+
+    testWidgets('Accounts can be opened again after leaving it, and loads fresh', (tester) async {
+      final s = await showDashboard(tester);
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+      await tester.tap(item('Dashboard'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      expect(s.count('GET', '/api/employees'), 2);
+    });
+
+    testWidgets('the Master only items that are not built yet still do nothing', (tester) async {
+      await showDashboard(tester);
+
+      for (final label in ['Devices', 'Deleted Items', 'Audit Log']) {
+        expect(tester.widget<InkWell>(item(label)).onTap, isNull, reason: label);
+      }
+    });
+
+    testWidgets('Accounts has an action', (tester) async {
+      await showDashboard(tester);
+
+      expect(tester.widget<InkWell>(item('Accounts')).onTap, isNotNull);
+    });
+  });
+
+  group('Master mode off', () {
+    testWidgets('tapping Accounts offers to turn Master mode on, and opens nothing', (tester) async {
+      final s = await showDashboard(tester, master: false);
+
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Turn on Master mode?'), findsOneWidget);
+      expect(find.byType(AccountsPage), findsNothing);
+      expect(s.count('GET', '/api/employees'), 0);
+    });
+
+    testWidgets('Cancel on that popup leaves the dashboard as it was', (tester) async {
+      final s = await showDashboard(tester, master: false);
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(find.byType(AccountsPage), findsNothing);
+      expect(s.count('GET', '/api/employees'), 0);
+    });
+  });
+
+  group('Master mode turned off while on the page', () {
+    testWidgets('the page shows the Master mode message, and Accounts in the sidebar stays highlighted', (tester) async {
+      final s = FakeAccountsServer();
+      final session = s.session();
+      await showDashboard(tester, session: session);
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      session.masterMode = false;
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Master mode is off'), findsOneWidget);
+      expect(find.byType(AccountRow), findsNothing);
+      expect(highlighted(tester, 'Accounts'), isTrue);
+    });
+  });
+
+  group('narrow screens, where the sidebar is a drawer', () {
+    const narrow = Size(639, 1400);
+
+    testWidgets('Accounts closes the drawer and opens the page', (tester) async {
+      await showDashboard(tester, size: narrow);
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Drawer), findsNothing);
+      expect(find.byType(AccountsPage), findsOneWidget);
+      expect(find.byType(DashboardPage), findsNothing);
+      expect(canPop(tester), isFalse);
+    });
+
+    testWidgets('on the Accounts page, its own item just closes the drawer', (tester) async {
+      final s = await showDashboard(tester, size: narrow);
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Drawer), findsNothing);
+      expect(find.byType(AccountsPage), findsOneWidget);
+      expect(s.count('GET', '/api/employees'), 1);
+    });
+  });
+}

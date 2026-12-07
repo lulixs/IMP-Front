@@ -146,7 +146,7 @@ class _CategoryDialogState<T> extends State<_CategoryDialog<T>> {
                 Text.rich(
                   TextSpan(
                     children: [
-                      const TextSpan(text: 'Symbol', style: TextStyle(fontWeight: FontWeight.w700)),
+                      TextSpan(text: 'Symbol', style: TextStyle(fontWeight: FontWeight.w700)),
                       TextSpan(text: ' (optional)', style: TextStyle(color: AppColors.ink2)),
                     ],
                   ),
@@ -181,11 +181,13 @@ class _CategoryDialogState<T> extends State<_CategoryDialog<T>> {
                 ),
                 const Hint('Shown with the category name on the dashboard and in lists'),
                 const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                // A Wrap, so on a narrow screen the buttons stack instead of overflowing
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
                     SecondaryButton('Cancel', expand: false, onPressed: _busy ? null : () => Navigator.of(context).pop()),
-                    const SizedBox(width: 10),
                     PrimaryButton(widget.confirmLabel, expand: false, onPressed: _busy ? null : _submit),
                   ],
                 ),

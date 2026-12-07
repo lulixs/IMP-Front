@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/category_list_item.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/dashed_note.dart';
 
 /// Categories (wireframes 08a to 08c): one row per category with its emoji, name and active box count, and Edit
 /// and Delete buttons.
@@ -124,14 +125,14 @@ class CategoriesPage extends StatelessWidget {
           const SizedBox(height: 14),
         ],
         if (actionError != null) ErrorBox(actionError!),
-        const _InfoNote(
+        const DashedNote(
           'Any employee can add a category or edit its name and symbol. Only the Master account can delete a '
           'category, with Master mode on. Deleting is permanent and is blocked while any box, active or deleted, '
           'uses the category.',
         ),
         if (list.isEmpty && !loading)
           Padding(
-            padding: const EdgeInsets.only(top: 24),
+            padding: EdgeInsets.only(top: 24),
             child: Center(
               child: Text('No categories yet. Tap + to add one.', style: TextStyle(fontSize: 14, color: AppColors.ink2)),
             ),
@@ -191,7 +192,7 @@ class _CategoryRow extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 3),
+        SizedBox(height: 3),
         Text(counts, style: TextStyle(fontSize: 14, color: AppColors.ink2)),
       ],
     );
@@ -278,47 +279,4 @@ class _CategoryRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The gray note at the top of the list, with a dashed border like the wireframe.
-class _InfoNote extends StatelessWidget {
-  final String text;
-  const _InfoNote(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: CustomPaint(
-        foregroundPainter: _DashedBorderPainter(),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(color: const Color(0xFFEFEFEF), borderRadius: BorderRadius.circular(14)),
-          child: Text(text, style: const TextStyle(fontSize: 14, height: 1.45)),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.ink3
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final outline = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14)));
-    for (final metric in outline.computeMetrics()) {
-      double at = 0;
-      while (at < metric.length) {
-        canvas.drawPath(metric.extractPath(at, at + 5), paint);
-        at += 9;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
