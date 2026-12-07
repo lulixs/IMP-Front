@@ -269,18 +269,18 @@ class _BoxesPageState extends State<BoxesPage> {
       padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
       itemCount: boxes.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, i) => _BoxRow(box: boxes[i], onTap: () => widget.onOpenBox(boxes[i])),
+      itemBuilder: (context, i) => BoxRow(box: boxes[i], onTap: () => widget.onOpenBox(boxes[i])),
     );
   }
 }
 
 /// One box in the list: number, category, and the Unracked tag on the left; where it is on the second line;
-/// days stored and the fullness bar on the right.
-class _BoxRow extends StatelessWidget {
+/// days stored and the fullness bar on the right. The Alerts page uses it too.
+class BoxRow extends StatelessWidget {
   final Box box;
   final VoidCallback onTap;
 
-  const _BoxRow({required this.box, required this.onTap});
+  const BoxRow({super.key, required this.box, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

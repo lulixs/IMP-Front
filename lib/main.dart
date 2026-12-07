@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import 'api/api_client.dart';
@@ -8,6 +9,7 @@ import 'api/auth_api.dart';
 import 'api/settings_api.dart';
 import 'api/token_store.dart';
 import 'appearance.dart';
+import 'idle_sign_out.dart';
 import 'screens/dashboard/dashboard_page.dart';
 import 'screens/login/employee_login_page.dart';
 import 'screens/login/master_login_page.dart';
@@ -29,13 +31,17 @@ class ImpApp extends StatefulWidget {
   /// The HTTP client every request goes through. Tests give a fake one so nothing reaches a real server.
   final http.Client? client;
 
-  const ImpApp({super.key, this.start, this.client});
+  /// The current time, for idle sign-out. Tests give a clock they can move, since their timers run on a fake clock
+  /// that DateTime.now doesn't follow.
+  final DateTime Function()? now;
+
+  const ImpApp({super.key, this.start, this.client, this.now});
 
   @override
   State<ImpApp> createState() => _ImpAppState();
 }
 
-class _ImpAppState extends State<ImpApp> {
+class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
   final _tokens = TokenStore();
 
   /// The one ApiClient the whole app shares, so every request reports token problems to the same place.
@@ -43,16 +49,56 @@ class _ImpAppState extends State<ImpApp> {
   late final _auth = AuthApi(_api, tokens: _tokens);
   late final _settings = SettingsApi(_api);
 
+  /// Signs the employee out after the store's idle sign-out time with no touch or key press (D-152).
+  late final _idle = IdleSignOut(onIdle: _signOutIdle, now: widget.now);
+
   @override
   void initState() {
     super.initState();
     appearance.addListener(_onAppearanceChanged);
+    IdleSignOut.instance = _idle;
+    WidgetsBinding.instance.addObserver(this);
+    HardwareKeyboard.instance.addHandler(_onKey);
   }
 
   @override
   void dispose() {
     appearance.removeListener(_onAppearanceChanged);
+    _idle.stop();
+    if (IdleSignOut.instance == _idle) IdleSignOut.instance = null;
+    WidgetsBinding.instance.removeObserver(this);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     super.dispose();
+  }
+
+  /// A tablet's timers stop while its screen is off, so coming back checks whether the idle time ran out meanwhile.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _idle.check();
+  }
+
+  /// A key press on a keyboard counts as activity. Returns false, so the key still reaches the screen.
+  bool _onKey(KeyEvent event) {
+    _idle.touched();
+    return false;
+  }
+
+  /// The tablet went untouched for the idle sign-out time: sign the employee out and open the PIN screen, as Switch
+  /// user does. Anything they hadn't saved is lost, which is the point: nobody else can carry on as them.
+  Future<void> _signOutIdle() async {
+    // Nobody is signed in any more (Switch user, or the session ended), so there is no one to sign out.
+    if (await _tokens.readSessionToken() == null) return;
+    try {
+      await _auth.signOut();
+    } on ApiException catch (e) {
+      // A code means ApiClient has already opened employee sign-in.
+      if (e.code != null) return;
+      // The server couldn't be reached. Forget the session on this tablet anyway. The server lets the next
+      // sign-in replace it.
+      await _tokens.deleteSessionToken();
+    }
+    appearance.reset();
+    openFresh(_employeeSignIn());
   }
 
   /// The employee picked another theme or box number style, or signed in or out. Colors and box numbers are read
@@ -77,8 +123,14 @@ class _ImpAppState extends State<ImpApp> {
       navigatorObservers: [routeObserver],
       debugShowCheckedModeBanner: false,
       theme: buildTheme(appearance.theme),
-      // Every screen can reach the shared ApiClient, for helpers like openBox
-      builder: (context, child) => ApiScope(api: _api, child: child!),
+      // Every screen can reach the shared ApiClient, for helpers like openBox. Every touch anywhere counts as
+      // activity for idle sign-out. translucent lets the touch carry on to the screen underneath.
+      builder: (context, child) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => _idle.touched(),
+        onPointerSignal: (_) => _idle.touched(),
+        child: ApiScope(api: _api, child: child!),
+      ),
       routes: {AppShell.switchUserRoute: (_) => _employeeSignIn()},
       home: switch (widget.start) {
         null => _startPage(),
@@ -107,8 +159,9 @@ class _ImpAppState extends State<ImpApp> {
 
   /// ApiClient calls this after clearing the tokens for one of the four codes in IMP-Back docs/api/README.md.
   void _onTokenProblem(String code) {
-    // Every one of these ends on a sign-in or setup screen, which shows the default theme.
+    // Every one of these ends on a sign-in or setup screen, which shows the default theme and has nobody to sign out.
     appearance.reset();
+    _idle.stop();
     switch (code) {
       case 'sessionEnded':
         openFresh(_employeeSignIn());
@@ -134,7 +187,7 @@ class _ImpAppState extends State<ImpApp> {
             data.employeeName,
             data.employeePin,
           );
-          if (await _loadPreferences()) {
+          if (await _startSession()) {
             _openDashboard(Session(employeeId: result.employee.id, employeeName: result.employee.name, auth: _auth));
           }
           return null; // it worked, return no error message
@@ -185,7 +238,7 @@ class _ImpAppState extends State<ImpApp> {
       onSignIn: (employeeId, pin) async {
         try {
           final result = await _auth.signIn(employeeId, pin);
-          if (await _loadPreferences()) {
+          if (await _startSession()) {
             _openDashboard(Session(employeeId: result.employee.id, employeeName: result.employee.name, auth: _auth));
           }
           return null;
@@ -196,15 +249,25 @@ class _ImpAppState extends State<ImpApp> {
     );
   }
 
-  /// Puts the signed-in employee's theme and box number style in place (GET /api/preferences). If they can't be
-  /// loaded, the app carries on with the defaults: it still works, just not in their colors. False only when the
-  /// reply had a token code, which means ApiClient has already opened another screen, so the caller stops there.
-  Future<bool> _loadPreferences() async {
+  /// Gets the app ready for the employee who just signed in, before their dashboard opens:
+  /// - their theme and box number style (GET /api/preferences). If they can't be loaded, the app carries on with
+  ///   the defaults: it still works, just not in their colors.
+  /// - the store's idle sign-out time (GET /api/settings), then starts the idle timer. If the time can't be
+  ///   loaded, the timer uses 5 minutes, the setting's default.
+  /// False only when a reply had a token code, which means ApiClient has already opened another screen, so the
+  /// caller stops there.
+  Future<bool> _startSession() async {
     try {
       appearance.apply(await _settings.preferences());
     } on ApiException catch (e) {
       if (e.code != null) return false;
     }
+    try {
+      _idle.timeout = Duration(minutes: (await _settings.settings()).idleTimeoutMinutes);
+    } on ApiException catch (e) {
+      if (e.code != null) return false;
+    }
+    _idle.start();
     return true;
   }
 
@@ -231,7 +294,7 @@ class _ImpAppState extends State<ImpApp> {
       // ApiClient has opened employee sign-in, so there is no dashboard to open.
       if (e.code != null) return;
     }
-    if (await _loadPreferences()) {
+    if (await _startSession()) {
       _openDashboard(Session(employeeId: employee.id, employeeName: employee.name, auth: _auth));
     }
   }

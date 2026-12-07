@@ -5,6 +5,7 @@ import '../../api/api_client.dart';
 import '../../api/api_exception.dart';
 import '../../api/settings_api.dart';
 import '../../appearance.dart';
+import '../../idle_sign_out.dart';
 import '../../models/preferences.dart';
 import '../../models/store_settings.dart';
 import '../../session.dart';
@@ -123,7 +124,10 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  /// Shows [settings] in the fields, and hands the idle sign-out time to the running timer, so a change made on
+  /// this tablet or another one takes effect here as soon as this page sees it.
   void _fill(StoreSettings settings) {
+    IdleSignOut.instance?.timeout = Duration(minutes: settings.idleTimeoutMinutes);
     for (var i = 0; i < _fields.length; i++) {
       _controllers[i].text = '${_fields[i].read(settings)}';
     }
