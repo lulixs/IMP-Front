@@ -188,15 +188,55 @@ void main() {
       expect(find.byType(EmployeeLoginPage), findsOneWidget);
     });
 
-    testWidgets('Coming back after the screen was off past the idle time opens the PIN screen', (tester) async {
-      await start(tester, server());
+    // The card's definition of done: idle sign-out set to 1 minute, the last touch 2 minutes ago, then the app comes
+    // back to the foreground.
+    testWidgets('With a 1-minute setting and the last touch 2 minutes ago, coming back to the app signs out',
+        (tester) async {
+      await start(tester, server(idleMinutes: 1));
+      await tester.tapAt(const Offset(400, 300)); // the last touch
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      now = now.add(const Duration(minutes: 20)); // the timers don't run while the screen is off
+      now = now.add(const Duration(minutes: 2)); // the screen was off, so the tablet's timers didn't run
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
 
+      expect(requests, contains('DELETE /api/sessions/current'));
       expect(find.byType(EmployeeLoginPage), findsOneWidget);
+      expect(find.byType(DashboardPage), findsNothing);
+      expect(IdleSignOut.instance!.running, isFalse, reason: 'nobody is signed in now');
+    });
+
+    testWidgets('Coming back before the idle time ran out keeps the employee signed in', (tester) async {
+      await start(tester, server(idleMinutes: 5));
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      now = now.add(const Duration(minutes: 2));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(requests, isNot(contains('DELETE /api/sessions/current')));
+      expect(IdleSignOut.instance!.running, isTrue);
+    });
+
+    testWidgets('No timer runs while no one is signed in', (tester) async {
+      FlutterSecureStorage.setMockInitialValues({'deviceToken': 'device-abc'});
+      await tester.pumpWidget(ImpApp(client: server(), now: () => now));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EmployeeLoginPage), findsOneWidget);
+      expect(IdleSignOut.instance!.running, isFalse);
+    });
+
+    testWidgets('Switch user stops the timer', (tester) async {
+      await start(tester, server());
+      expect(IdleSignOut.instance!.running, isTrue);
+
+      await tester.tap(find.text('Switch user'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EmployeeLoginPage), findsOneWidget);
+      expect(IdleSignOut.instance!.running, isFalse);
     });
 
     testWidgets("If the server can't be reached, the tablet still forgets the session and opens the PIN screen",

@@ -52,6 +52,9 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
   /// Signs the employee out after the store's idle sign-out time with no touch or key press (D-152).
   late final _idle = IdleSignOut(onIdle: _signOutIdle, now: widget.now);
 
+  /// The employee signed in now, for idle sign-out. Set when their dashboard opens.
+  Session? _session;
+
   @override
   void initState() {
     super.initState();
@@ -83,13 +86,15 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
     return false;
   }
 
-  /// The tablet went untouched for the idle sign-out time: sign the employee out and open the PIN screen, as Switch
-  /// user does. Anything they hadn't saved is lost, which is the point: nobody else can carry on as them.
+  /// The tablet went untouched for the idle sign-out time: sign the employee out the way Switch user does
+  /// (session.signOut(), then AppShell.switchUserRoute). Anything they hadn't saved is lost, which is the point:
+  /// nobody else can carry on as them.
   Future<void> _signOutIdle() async {
+    final session = _session;
     // Nobody is signed in any more (Switch user, or the session ended), so there is no one to sign out.
-    if (await _tokens.readSessionToken() == null) return;
+    if (session == null || await _tokens.readSessionToken() == null) return;
     try {
-      await _auth.signOut();
+      await session.signOut();
     } on ApiException catch (e) {
       // A code means ApiClient has already opened employee sign-in.
       if (e.code != null) return;
@@ -97,8 +102,9 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
       // sign-in replace it.
       await _tokens.deleteSessionToken();
     }
+    _session = null;
     appearance.reset();
-    openFresh(_employeeSignIn());
+    navigatorKey.currentState?.pushNamedAndRemoveUntil(AppShell.switchUserRoute, (_) => false);
   }
 
   /// The employee picked another theme or box number style, or signed in or out. Colors and box numbers are read
@@ -162,6 +168,7 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
     // Every one of these ends on a sign-in or setup screen, which shows the default theme and has nobody to sign out.
     appearance.reset();
     _idle.stop();
+    _session = null;
     switch (code) {
       case 'sessionEnded':
         openFresh(_employeeSignIn());
@@ -273,6 +280,7 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
 
   /// Opens the dashboard for a new sign-in, with nothing behind it.
   void _openDashboard(Session session) {
+    _session = session;
     openFresh(DashboardPage(api: _api, session: session));
   }
 
