@@ -16,6 +16,7 @@ import 'dashboard_view.dart';
 // Loads GET /api/dashboard when it opens. It loads again (bug #9):
 // - when the employee comes back to it from another screen, like after deleting a box from Scan
 // - when the employee pulls down on it, for changes made on another tablet
+// Each load also sets the Alerts badge, from the categories' stored-too-long counts.
 // During a reload the current numbers stay on screen. If a reload fails, they stay too, and the server's
 // sentence shows at the bottom of the screen.
 class DashboardPage extends StatefulWidget {
@@ -91,6 +92,7 @@ class _DashboardPageState extends State<DashboardPage> with RouteAware {
     try {
       final data = await _fetch();
       if (!mounted) return;
+      widget.session.alertCount = data.storedTooLongCount;
       setState(() {
         _data = data;
         _loading = false;
@@ -115,6 +117,7 @@ class _DashboardPageState extends State<DashboardPage> with RouteAware {
     try {
       final data = await _fetch();
       if (!mounted) return;
+      widget.session.alertCount = data.storedTooLongCount;
       setState(() => _data = data);
     } catch (error) {
       debugPrint('Dashboard reload failed: $error');

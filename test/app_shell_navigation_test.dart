@@ -114,11 +114,11 @@ void main() {
   });
 
   group('bottom bar', () {
-    testWidgets('Scan and Search have actions, and Alerts stays inactive', (tester) async {
+    testWidgets('Scan, Search, and Alerts have actions', (tester) async {
       await showDashboard(tester);
       expect(tester.widget<InkWell>(item('Scan')).onTap, isNotNull);
       expect(tester.widget<InkWell>(item('Search')).onTap, isNotNull);
-      expect(tester.widget<InkWell>(item('Alerts')).onTap, isNull);
+      expect(tester.widget<InkWell>(item('Alerts')).onTap, isNotNull);
     });
 
     testWidgets('Search opens Boxes with the search field ready to type in', (tester) async {

@@ -111,7 +111,7 @@ void main() {
     testWidgets('the Master only items that are not built yet still do nothing', (tester) async {
       await showDashboard(tester);
 
-      for (final label in ['Devices', 'Deleted Items', 'Audit Log']) {
+      for (final label in ['Devices', 'Audit Log']) {
         expect(tester.widget<InkWell>(item(label)).onTap, isNull, reason: label);
       }
     });

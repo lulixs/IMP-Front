@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../api/api_exception.dart';
 import '../api/api_scope.dart';
 import '../appearance.dart';
+import '../idle_sign_out.dart';
 import '../screens/accounts/accounts_screen.dart';
+import '../screens/alerts/alerts_screen.dart';
 import '../screens/boxes/boxes_screen.dart';
 import '../screens/buildings/buildings_screen.dart';
 import '../screens/categories/categories_screen.dart';
@@ -16,8 +18,9 @@ import '../session.dart';
 import '../theme.dart';
 import 'common.dart';
 
-/// Every page the sidebar can open. Settings has no item in the list: the name card at the bottom opens it.
-enum Section { dashboard, boxes, categories, accounts, buildings, devices, deleted, audit, settings }
+/// Every page the sidebar can open. Settings has no item in the list: the name card at the bottom opens it. Alerts has
+/// none either: the bottom bar's Alerts button opens it.
+enum Section { dashboard, boxes, categories, accounts, buildings, devices, deleted, audit, settings, alerts }
 
 const _mainItems = [
   (Section.dashboard, 'Dashboard', Icons.grid_view_outlined),
@@ -40,9 +43,10 @@ const _masterItems = [
 /// The card at the bottom of the sidebar shows who is signed in. Its Master tag turns
 /// Master mode on after a popup and a Master sign-in, or off after just the popup, tapping the name opens
 /// Settings, and Switch user goes back to the PIN screen. While Master mode is off, tapping a locked
-/// Master-only item opens the same popup. Scan opens the QR scanner. Dashboard, Boxes, Categories, Accounts and Buildings in the sidebar open
-/// their pages, and Search opens Boxes with the search field ready to type in. The other sidebar items and
-/// Alerts (week 14) don't do anything yet.
+/// Master-only item opens the same popup. Scan opens the QR scanner. Dashboard, Boxes, Categories, Accounts, Buildings
+/// and Deleted Items in the sidebar open their pages, and Search opens Boxes with the search field ready to type in.
+/// Alerts opens the Alerts page, with a badge counting the boxes stored too long (the Session's alertCount, set when
+/// the dashboard or the Alerts page loads). The other sidebar items don't do anything yet.
 class AppShell extends StatelessWidget {
   /// The route Switch user opens: the employee PIN screen with nothing behind it.
   /// ImpApp registers it, since it knows how to open the dashboard after the next sign-in.
@@ -65,10 +69,18 @@ class AppShell extends StatelessWidget {
     final main = Column(
       children: [
         Expanded(child: child),
-        _BottomBar(
-          onScan: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ScannerPage())),
-          onSearch: () => _showSection(context, session, Section.boxes, focusSearch: true),
-          // Alerts is built in week 14
+        // Redraws when the alert count changes
+        ListenableBuilder(
+          listenable: session,
+          builder: (context, _) => _BottomBar(
+            onScan: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ScannerPage())),
+            onSearch: () => _showSection(context, session, Section.boxes, focusSearch: true),
+            onAlerts: () {
+              if (active != Section.alerts) _showSection(context, session, Section.alerts);
+            },
+            alertCount: session.alertCount,
+            alertsOpen: active == Section.alerts,
+          ),
         ),
       ],
     );
@@ -101,7 +113,7 @@ class AppShell extends StatelessWidget {
 
 /// Opens a sidebar page in place of the current one, so Back from a box goes to the list and the stack
 /// doesn't grow every time the employee switches pages. Dashboard, Boxes, Accounts, Buildings, Categories, Deleted
-/// Items, and Settings exist so far.
+/// Items, Settings, and Alerts exist so far.
 /// [focusSearch] puts the cursor in the Boxes search field (the Search button).
 void _showSection(BuildContext context, Session session, Section section, {bool focusSearch = false}) {
   final api = ApiScope.of(context);
@@ -114,6 +126,7 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
     Section.buildings => BuildingsScreen(api: api, session: session),
     Section.deleted => DeletedItemsScreen(api: api, session: session),
     Section.settings => SettingsPage(api: api, session: session),
+    Section.alerts => AlertsScreen(api: api, session: session),
     _ => throw ArgumentError('No page for $section yet'),
   };
   // On a narrow screen the sidebar is a drawer, which is a route of its own. Close it first, or it would be
@@ -265,8 +278,9 @@ class _Sidebar extends StatelessWidget {
       }
       return;
     }
-    // The PIN screen shows the default theme, not this employee's.
+    // The PIN screen shows the default theme, not this employee's, and has nobody to sign out when idle.
     appearance.reset();
+    IdleSignOut.instance?.stop();
     if (context.mounted) {
       Navigator.of(context).pushNamedAndRemoveUntil(AppShell.switchUserRoute, (_) => false);
     }
@@ -455,8 +469,15 @@ class _BottomBar extends StatelessWidget {
   /// Null for buttons that don't do anything yet.
   final VoidCallback? onScan;
   final VoidCallback? onSearch;
+  final VoidCallback? onAlerts;
 
-  const _BottomBar({this.onScan, this.onSearch});
+  /// The badge on Alerts. Hidden while null (nothing loaded yet) or 0.
+  final int? alertCount;
+
+  /// Underlines Alerts while its page is the one open.
+  final bool alertsOpen;
+
+  const _BottomBar({this.onScan, this.onSearch, this.onAlerts, this.alertCount, this.alertsOpen = false});
 
   @override
   Widget build(BuildContext context) {
@@ -471,8 +492,7 @@ class _BottomBar extends StatelessWidget {
         children: [
           _BottomButton(Icons.qr_code_scanner, 'Scan', onTap: onScan),
           _BottomButton(Icons.search, 'Search', onTap: onSearch),
-          // Alerts is built in week 14. Give it an onTap here then.
-          const _BottomButton(Icons.notifications_none, 'Alerts'),
+          _BottomButton(Icons.notifications_none, 'Alerts', onTap: onAlerts, badge: alertCount, active: alertsOpen),
         ],
       ),
     );
@@ -485,21 +505,48 @@ class _BottomButton extends StatelessWidget {
 
   /// Null for buttons that don't do anything yet.
   final VoidCallback? onTap;
-  const _BottomButton(this.icon, this.label, {this.onTap});
+
+  /// A number in a dark circle on the icon, shown when it is above 0. Over 99 shows as 99+.
+  final int? badge;
+
+  /// Bold, with a bar under the label, while this button's page is open.
+  final bool active;
+
+  const _BottomButton(this.icon, this.label, {this.onTap, this.badge, this.active = false});
 
   @override
   Widget build(BuildContext context) {
+    final count = badge ?? 0;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 38, color: AppColors.ink),
+            Badge(
+              isLabelVisible: count > 0,
+              label: Text(count > 99 ? '99+' : '$count'),
+              backgroundColor: AppColors.ink,
+              textColor: AppColors.onInk,
+              largeSize: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              offset: const Offset(6, -6),
+              child: Icon(icon, size: 38, color: AppColors.ink),
+            ),
             const SizedBox(height: 6),
-            Text(label, style: const TextStyle(fontSize: 13)),
+            Text(label, style: TextStyle(fontSize: 13, fontWeight: active ? FontWeight.w700 : FontWeight.w400)),
+            const SizedBox(height: 4),
+            Container(
+              width: 40,
+              height: 3,
+              decoration: BoxDecoration(
+                color: active ? AppColors.ink : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
           ],
         ),
       ),
