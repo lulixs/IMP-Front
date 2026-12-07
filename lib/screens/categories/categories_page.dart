@@ -86,7 +86,7 @@ class CategoriesPage extends StatelessWidget {
           IconButton.filled(
             tooltip: 'New category',
             iconSize: 30,
-            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: AppColors.onInk),
             icon: const Icon(Icons.add),
             onPressed: onAdd,
           ),

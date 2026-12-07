@@ -94,7 +94,7 @@ class AccountsPage extends StatelessWidget {
           IconButton.filled(
             tooltip: 'Add employee',
             iconSize: 30,
-            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: AppColors.onInk),
             icon: const Icon(Icons.add),
             onPressed: masterMode ? onAdd : null,
           ),
