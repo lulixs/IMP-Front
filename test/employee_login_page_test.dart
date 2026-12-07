@@ -89,6 +89,16 @@ void main() {
       expect(find.text('Grace Kim'), findsOneWidget);
     });
 
+    testWidgets('A 100-character name fits: it is cut short instead of overflowing the screen', (tester) async {
+      // Names can be up to 100 characters (EMPLOYEE_ACCOUNT.name). Before isExpanded, the dropdown grew to fit the
+      // longest name and drew Flutter's "RIGHT OVERFLOWED" stripe, which the test framework reports as an error.
+      final long = Employee(id: 9, name: 'A' * 100);
+      await showPage(tester, loadEmployees: () async => [long, daniel]);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('A' * 100), findsOneWidget);
+    });
+
     testWidgets('If the names can\'t load, shows why, with no dropdown, and the keypad sends nothing', (tester) async {
       final calls = await showPage(
         tester,

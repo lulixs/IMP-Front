@@ -8,6 +8,7 @@ import '../screens/boxes/boxes_screen.dart';
 import '../screens/buildings/buildings_screen.dart';
 import '../screens/categories/categories_screen.dart';
 import '../screens/dashboard/dashboard_page.dart';
+import '../screens/deleted_items/deleted_items_screen.dart';
 import '../screens/login/master_login_page.dart';
 import '../screens/scanner/scanner_page.dart';
 import '../screens/settings/settings_page.dart';
@@ -99,7 +100,8 @@ class AppShell extends StatelessWidget {
 }
 
 /// Opens a sidebar page in place of the current one, so Back from a box goes to the list and the stack
-/// doesn't grow every time the employee switches pages. Dashboard, Boxes, Accounts, Buildings, Categories, and Settings exist so far.
+/// doesn't grow every time the employee switches pages. Dashboard, Boxes, Accounts, Buildings, Categories, Deleted
+/// Items, and Settings exist so far.
 /// [focusSearch] puts the cursor in the Boxes search field (the Search button).
 void _showSection(BuildContext context, Session session, Section section, {bool focusSearch = false}) {
   final api = ApiScope.of(context);
@@ -110,6 +112,7 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
     Section.categories => CategoriesScreen(api: api, session: session),
     Section.accounts => AccountsScreen(api: api, session: session),
     Section.buildings => BuildingsScreen(api: api, session: session),
+    Section.deleted => DeletedItemsScreen(api: api, session: session),
     Section.settings => SettingsPage(api: api, session: session),
     _ => throw ArgumentError('No page for $section yet'),
   };
@@ -177,10 +180,18 @@ class _Sidebar extends StatelessWidget {
     );
   }
 
-  /// What tapping an item does. Dashboard, Boxes, Categories, Accounts, and Buildings (the last two Master mode
-  /// only) open their pages, and the current page's item just closes the drawer. The other items aren't built yet.
+  /// What tapping an item does. Dashboard, Boxes, Categories, Accounts, Buildings, and Deleted Items (the last
+  /// three Master mode only) open their pages, and the current page's item just closes the drawer. The other
+  /// items aren't built yet.
   VoidCallback? _tapFor(BuildContext context, Section section) {
-    const built = {Section.dashboard, Section.boxes, Section.categories, Section.accounts, Section.buildings};
+    const built = {
+      Section.dashboard,
+      Section.boxes,
+      Section.categories,
+      Section.accounts,
+      Section.buildings,
+      Section.deleted,
+    };
     if (!built.contains(section)) return null;
     return () {
       if (section != active) {
