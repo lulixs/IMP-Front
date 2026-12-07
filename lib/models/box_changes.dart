@@ -34,8 +34,8 @@ class BoxChanges {
   /// The request body, in the contract's shape.
   Map<String, dynamic> toJson() {
     return {
-      'categoryId': categoryId,
-      'buildingId': buildingId,
+      'categoryID': categoryId,
+      'buildingID': buildingId,
       'shelfLetter': shelfLetter,
       'shelfLevel': shelfLevel,
       'fullness': switch (fullness) {
