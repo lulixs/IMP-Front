@@ -120,9 +120,13 @@ class _EmployeeLoginPageState extends State<EmployeeLoginPage> {
         if (_employees == null) PrimaryButton('Try again', onPressed: _retryLoad),
         if (_employees != null)
           DropdownButtonFormField<Employee>(
+            // Fills the width and cuts a long name short with "...", instead of growing past the screen's edge
+            // (names can be up to 100 characters)
+            isExpanded: true,
             initialValue: _employee,
             items: [
-              for (final employee in _employees!) DropdownMenuItem(value: employee, child: Text(employee.name)),
+              for (final employee in _employees!)
+                DropdownMenuItem(value: employee, child: Text(employee.name, overflow: TextOverflow.ellipsis)),
             ],
             // Null disables the dropdown while waiting.
             onChanged: _busy
