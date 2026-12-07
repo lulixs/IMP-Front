@@ -211,11 +211,11 @@ void main() {
       await tap(tester, find.text('Cancel'));
     }
 
-    await toggleMasterMode(tester, start: 'Accounts', answer: 'Turn on');
+    await toggleMasterMode(tester, start: 'Devices', answer: 'Turn on');
     expect(session.masterMode, isTrue);
 
     // Unlocked, the items don't open anything yet, and certainly not the popup.
-    await tap(tester, find.text('Accounts'));
+    await tap(tester, find.text('Devices'));
     expect(find.text('Turn off Master mode?'), findsNothing);
     expect(find.text('Turn on Master mode?'), findsNothing);
   });
