@@ -290,7 +290,7 @@ class _BoxesPageState extends State<BoxesPage> {
       padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
       itemCount: boxes.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, i) => _BoxRow(box: boxes[i], onTap: () => widget.onOpenBox(boxes[i])),
+      itemBuilder: (context, i) => BoxRow(box: boxes[i], onTap: () => widget.onOpenBox(boxes[i])),
     );
   }
 }
@@ -300,12 +300,14 @@ class _BoxesPageState extends State<BoxesPage> {
 const _filterBox = InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12));
 
 /// One box in the list: number, category, and the Unracked tag on the left; where it is on the second line;
-/// days stored and the fullness bar on the right.
-class _BoxRow extends StatelessWidget {
+/// days stored and the fullness pill on the right. The Alerts page uses it too. A box stored too long shows its days
+/// in a pill in the alert colors, like the "Stored too long" tags on the dashboard and the Box page, so it stands
+/// out in the Boxes list and every row on the Alerts page leads with how long it has been stored.
+class BoxRow extends StatelessWidget {
   final Box box;
   final VoidCallback onTap;
 
-  const _BoxRow({required this.box, required this.onTap});
+  const BoxRow({super.key, required this.box, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -350,15 +352,18 @@ class _BoxRow extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '$days', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        TextSpan(text: days == 1 ? ' day stored' : ' days stored'),
-                      ],
+                  if (box.storedTooLong)
+                    _StoredTooLongPill(days)
+                  else
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: '$days', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          TextSpan(text: days == 1 ? ' day stored' : ' days stored'),
+                        ],
+                      ),
+                      style: const TextStyle(fontSize: 15),
                     ),
-                    style: const TextStyle(fontSize: 15),
-                  ),
                   const SizedBox(height: 8),
                   _FullnessPill(box.fullness),
                 ],
@@ -366,6 +371,30 @@ class _BoxRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The days stored of a box stored too long, in the alert colors: "412 days stored".
+class _StoredTooLongPill extends StatelessWidget {
+  final int days;
+
+  const _StoredTooLongPill(this.days);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(color: AppColors.alert, borderRadius: BorderRadius.circular(99)),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: '$days', style: const TextStyle(fontWeight: FontWeight.w800)),
+            TextSpan(text: days == 1 ? ' day stored' : ' days stored'),
+          ],
+        ),
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.onAlert),
       ),
     );
   }

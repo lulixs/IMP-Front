@@ -126,7 +126,7 @@ class CategoriesPage extends StatelessWidget {
         if (actionError != null) ErrorBox(actionError!),
         if (list.isEmpty && !loading)
           Padding(
-            padding: const EdgeInsets.only(top: 24),
+            padding: EdgeInsets.only(top: 24),
             child: Center(
               child: Text('No categories yet. Tap + to add one.', style: TextStyle(fontSize: 14, color: AppColors.ink2)),
             ),
@@ -186,7 +186,7 @@ class _CategoryRow extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 3),
+        SizedBox(height: 3),
         Text(counts, style: TextStyle(fontSize: 14, color: AppColors.ink2)),
       ],
     );
@@ -274,4 +274,3 @@ class _CategoryRow extends StatelessWidget {
     );
   }
 }
-

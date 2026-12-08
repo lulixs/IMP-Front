@@ -19,6 +19,10 @@ class DashboardData {
       categories: categories,
     );
   }
+
+  /// Every box stored too long, across all categories. Each box is in one category, and storedTooLong uses the same
+  /// rule as GET /api/alerts, so this is the Alerts badge's number (IMP-Back docs/api/alerts.md).
+  int get storedTooLongCount => categories.fold(0, (sum, c) => sum + c.storedTooLongCount);
 }
 
 class DashboardCategory {

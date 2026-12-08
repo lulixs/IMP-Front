@@ -16,6 +16,8 @@ class Session extends ChangeNotifier {
 
   bool _masterMode;
 
+  int? _alertCount;
+
   Session({required this.employeeId, required this.employeeName, required this._auth, this._masterMode = false});
 
   /// Whether Master mode is on. The Master-only pages are locked while it is off.
@@ -26,6 +28,16 @@ class Session extends ChangeNotifier {
   set masterMode(bool value) {
     if (value == _masterMode) return;
     _masterMode = value;
+    notifyListeners();
+  }
+
+  /// How many boxes are stored too long, for the badge on the bottom bar's Alerts button (IMP-Back docs/api/alerts.md).
+  /// Null until the dashboard or the Alerts page has loaded. Those two set it each time they load, and every AppShell
+  /// listening redraws the badge.
+  int? get alertCount => _alertCount;
+  set alertCount(int? value) {
+    if (value == _alertCount) return;
+    _alertCount = value;
     notifyListeners();
   }
 
