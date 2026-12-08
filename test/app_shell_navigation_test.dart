@@ -26,8 +26,9 @@ void main() {
 
   // Is the sidebar item drawn as the current page (in the selected item's colors)?
   bool highlighted(WidgetTester tester, String label) {
-    final text = tester.widget<Text>(find.descendant(of: item(label), matching: find.text(label)));
-    return text.style!.color == AppColors.onNavOn;
+    // The selected item is filled with navOn. Its text color can't tell, since in Rift every item's text is cream.
+    final fill = find.ancestor(of: item(label), matching: find.byType(Material)).first;
+    return tester.widget<Material>(fill).color == AppColors.navOn;
   }
 
   bool canPop(WidgetTester tester) => tester.state<NavigatorState>(find.byType(Navigator).first).canPop();

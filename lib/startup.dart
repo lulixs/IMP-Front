@@ -84,14 +84,23 @@ class _StartPageState extends State<StartPage> {
   @override
   Widget build(BuildContext context) {
     final error = _error;
+    // In the dark signed-out colors, like the setup and sign-in screens that come next, with the problem in a
+    // card as their forms are.
     return Scaffold(
+      backgroundColor: AppColors.page,
       body: Center(
         child: error == null
             ? const CircularProgressIndicator()
             : Padding(
                 padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    border: Border.all(color: AppColors.line),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

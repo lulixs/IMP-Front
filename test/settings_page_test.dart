@@ -54,6 +54,8 @@ void main() {
     addTearDown(tester.view.reset);
     final api = ApiClient(client: client ?? server());
     final session = Session(employeeId: 1, employeeName: 'Dan Finkle', auth: AuthApi(api), masterMode: masterMode);
+    // A signed-in employee on the new-employee defaults (Rift), as after sign-in
+    appearance.apply(Preferences.defaults);
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
@@ -170,13 +172,13 @@ void main() {
   testWidgets('Picking a theme saves it and switches the colors, Master mode or not', (tester) async {
     await showPage(tester);
 
-    await tester.tap(find.text('Rift'));
+    await tester.tap(find.text('Nord'));
     await tester.pumpAndSettle();
 
     final put = requests.singleWhere((r) => r.startsWith('PUT /api/preferences'));
-    expect(jsonDecode(put.substring('PUT /api/preferences '.length)), {'theme': 'rift', 'boxNumberFormat': 'short'});
-    expect(appearance.theme, AppTheme.rift);
-    expect(AppColors.card, AppPalette.rift.card);
+    expect(jsonDecode(put.substring('PUT /api/preferences '.length)), {'theme': 'nord', 'boxNumberFormat': 'short'});
+    expect(appearance.theme, AppTheme.nord);
+    expect(AppColors.page, AppPalette.nord.page);
   });
 
   testWidgets('A reply in the wrong shape shows why instead of spinning forever', (tester) async {
@@ -203,7 +205,7 @@ void main() {
     await tester.tap(find.text('Nord'));
     await tester.pumpAndSettle();
 
-    expect(appearance.theme, AppTheme.core);
+    expect(appearance.theme, AppTheme.rift);
     expect(find.text('Choose a theme.'), findsOneWidget);
   });
 

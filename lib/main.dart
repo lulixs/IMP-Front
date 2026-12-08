@@ -10,6 +10,7 @@ import 'api/settings_api.dart';
 import 'api/token_store.dart';
 import 'appearance.dart';
 import 'idle_sign_out.dart';
+import 'models/preferences.dart';
 import 'screens/dashboard/dashboard_page.dart';
 import 'screens/login/employee_login_page.dart';
 import 'screens/login/master_login_page.dart';
@@ -128,7 +129,8 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
       // Lets the dashboard know when someone comes back to it, so it reloads its counts
       navigatorObservers: [routeObserver],
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(appearance.theme),
+      // The colors in use: the signed-out palette, or the signed-in employee's theme
+      theme: buildTheme(),
       // A new theme shows at once. Flutter's usual fade between themes lags on the tablet.
       themeAnimationDuration: Duration.zero,
       // Every screen can reach the shared ApiClient, for helpers like openBox. Every touch anywhere counts as
@@ -270,6 +272,8 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
       appearance.apply(await _settings.preferences());
     } on ApiException catch (e) {
       if (e.code != null) return false;
+      // Signed in now, so leave the signed-out look for a new employee's defaults
+      appearance.apply(Preferences.defaults);
     }
     try {
       _idle.timeout = Duration(minutes: (await _settings.settings()).idleTimeoutMinutes);

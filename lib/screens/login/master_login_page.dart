@@ -112,7 +112,7 @@ class _MasterLoginPageState extends State<MasterLoginPage> {
                   controller: _tabletName,
                   autofocus: true,
                   inputFormatters: [LengthLimitingTextInputFormatter(maxTabletNameLength)],
-                  decoration: const InputDecoration(hintText: 'e.g. Processing tablet'),
+                  decoration: const InputDecoration(hintText: 'e.g. Processing Tablet'),
                   validator: validateTabletName,
                 ),
                 const SizedBox(height: 14),

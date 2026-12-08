@@ -41,16 +41,12 @@ class _MasterAccountPageState extends State<MasterAccountPage> {
   Widget build(BuildContext context) {
     return SetupLayout(
       step: 1,
-      subtitle: 'Create the master account.',
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const NoteBox(
-              'Welcome to IMP! Please set up the store\'s master account below. '
-              'The password below will be used for account authentication and privilege elevation.',
-            ),
+            const NoteBox('Welcome to RIFT. Please create a Master Account to manage your store.'),
             const FieldLabel('Email'),
             TextFormField(
               controller: _email,

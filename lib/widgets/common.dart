@@ -1,25 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'rift_logo.dart';
 
-/// The IMP logo square at the top of the setup and sign-in screens.
+/// The Rift logo with its name (RIFT over the portal) at the top of the setup and sign-in screens. Those screens
+/// use the dark signed-out colors, so the logo's cream letters show where they rise above the portal.
 class Logo extends StatelessWidget {
-  const Logo({super.key});
+  final double width;
 
+  const Logo({super.key, this.width = 220});
+
+  // Never wider than the screen allows, so the large setup logo still fits on a narrow screen
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 70,
-      height: 70,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.ink, width: 3),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: const Text('IMP', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-    );
-  }
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => RiftLogo(width: box.maxWidth < width ? box.maxWidth : width, withName: true),
+      );
 }
 
 /// Bold label above a text field.

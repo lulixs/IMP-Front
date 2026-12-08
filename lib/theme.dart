@@ -1,29 +1,30 @@
 import 'package:flutter/material.dart';
 
-/// The themes each employee can pick on the Settings page (IMP-Back docs/api/preferences.md). Each one is the light
-/// version of a theme on the IMP Style Directions page: Core is Macchiato Core (Catppuccin Latte with toned down
-/// mauves), Nord is Nord with Snow Storm pages, and Rift is built from the logo's colors. All three have a dark
-/// sidebar and a light page. Their dark and darker versions come later.
+/// The themes each employee can pick on the Settings page (IMP-Back docs/api/preferences.md). Each is built from
+/// five colors, darkest to lightest, plus white, with tints and shades of those five for lines and quiet text, and red
+/// only for Delete: Rift (the logo's colors, and the default), Nord (Nord), and Core (Macchiato mauves). All three
+/// have a dark sidebar and a light page. Their dark and darker versions come later. The Settings page lists them in
+/// this order.
 enum AppTheme {
-  core('Core', AppPalette.core),
+  rift('Rift', AppPalette.rift),
   nord('Nord', AppPalette.nord),
-  rift('Rift', AppPalette.rift);
+  core('Core', AppPalette.core);
 
   /// The name shown on the Settings page. The JSON value is [name], lowercase.
   final String label;
   final AppPalette palette;
   const AppTheme(this.label, this.palette);
 
-  /// Core for anything the app doesn't know, so a newer server can't leave the app without colors.
-  static AppTheme fromName(String? name) => values.firstWhere((t) => t.name == name, orElse: () => core);
+  /// Rift, the default, for anything the app doesn't know, so a newer server can't leave the app without colors.
+  static AppTheme fromName(String? name) => values.firstWhere((t) => t.name == name, orElse: () => rift);
 }
 
-/// The colors a theme fills the black and white logo template with (logo_r_bw.svg in the team's logo folder): the
-/// portal's five bands from the rim inward, its core, and the R. Each theme uses one color family, dark at the rim to
-/// brightest at the center, with the R matching the center.
+/// The colors a theme fills the black and white logo templates with (IMP/3_Design/logo): the outline around the
+/// portal and the letters, the portal's three bands from the rim inward, and the core, which is the portal's center
+/// and the letters. They are the theme's five colors, darkest to lightest.
 class LogoColors {
-  final Color band1, band2, band3, band4, band5, core, letters;
-  const LogoColors(this.band1, this.band2, this.band3, this.band4, this.band5, this.core, this.letters);
+  final Color outline, band1, band2, band3, core;
+  const LogoColors(this.outline, this.band1, this.band2, this.band3, this.core);
 }
 
 /// One theme's colors. Every screen reads them through [AppColors].
@@ -50,6 +51,7 @@ class AppPalette {
   final Color pressShade; // laid over a pressed bottom bar button
   final Color card; // cards and popups
   final Color fieldFill; // inside text fields
+  final Color focus; // the border and cursor of the text field being typed in
   final Color accent; // main buttons, selected options, the + buttons
   final Color onAccent; // text and icons on accent
   final Color tag; // the Racked tag
@@ -98,6 +100,7 @@ class AppPalette {
     required this.pressShade,
     required this.card,
     required this.fieldFill,
+    required this.focus,
     required this.accent,
     required this.onAccent,
     required this.tag,
@@ -124,171 +127,222 @@ class AppPalette {
     required this.logo,
   });
 
-  /// Macchiato Core, light: Catppuccin Latte's page with the mauves toned down to about half their saturation.
+  /// Core: Macchiato Core's five colors, mantle, deep mauve, mauve, lilac, and lavender white, with white cards.
+  /// The page is the lightest color and the sidebar the darkest.
   static const core = AppPalette(
     brightness: Brightness.light,
-    ink: Color(0xFF4C4F69),
-    onInk: Color(0xFFEFF1F5),
-    ink2: Color(0xFF5C5F77),
-    ink3: Color(0xFF6C6F85),
-    ink4: Color(0xFF9CA0B0),
-    line: Color(0xFFDCE0E8),
-    field: Color(0xFFCCD0DA),
-    page: Color(0xFFEFF1F5),
-    panel: Color(0xFFE6E9EF),
-    sidebar: Color(0xFF24273A),
-    sidebarInk: Color(0xFFCAD3F5),
-    sidebarMuted: Color(0xFFA5ADCB),
-    sidebarLine: Color(0xFF494D64),
-    navOn: Color(0xFFC8B6E0),
-    onNavOn: Color(0xFF181926),
-    userCard: Color(0xFF363A4F),
-    soft: Color(0xFFE6E9EF),
-    barLine: Color(0xFFBCC0CC),
+    ink: Color(0xFF1E2030),
+    onInk: Color(0xFFF4F0F9),
+    ink2: Color(0xFF50515E),
+    ink3: Color(0xFF6D6E78),
+    ink4: Color(0xFF9A9BA2),
+    line: Color(0xFFDFDBE5),
+    field: Color(0xFFC9C6D1),
+    page: Color(0xFFF4F0F9),
+    panel: Color(0xFFE9E6EF),
+    sidebar: Color(0xFF1E2030),
+    sidebarInk: Color(0xFFF4F0F9),
+    sidebarMuted: Color(0xFFA9A7B3),
+    sidebarLine: Color(0xFF454554),
+    navOn: Color(0xFF8358BC),
+    onNavOn: Color(0xFFFFFFFF),
+    userCard: Color(0xFF463A6E),
+    soft: Color(0xFFE9E6EF),
+    barLine: Color(0xFFD2CFD9),
     pressShade: Color(0x261E2030),
     card: Color(0xFFFFFFFF),
     fieldFill: Color(0xFFFFFFFF),
+    focus: Color(0xFF1E2030),
     accent: Color(0xFF1E2030),
-    onAccent: Color(0xFFCAD3F5),
-    tag: Color(0xFF8358BC),
+    onAccent: Color(0xFFF4F0F9),
+    tag: Color(0xFF463A6E),
     onTag: Color(0xFFFFFFFF),
-    full: Color(0xFF1E2030),
-    onFull: Color(0xFFCAD3F5),
-    half: Color(0xFF8358BC),
-    onHalf: Color(0xFFFFFFFF),
-    barEmpty: Color(0xFFEAE5F4),
-    barBorder: Color(0xFFCCD0DA),
-    alert: Color(0xFF9C294C),
+    full: Color(0xFF463A6E),
+    onFull: Color(0xFFFFFFFF),
+    half: Color(0xFFC8B6E0),
+    onHalf: Color(0xFF1E2030),
+    barEmpty: Color(0xFFE6DEF1),
+    barBorder: Color(0xFFC9C6D1),
+    alert: Color(0xFF8358BC),
     onAlert: Color(0xFFFFFFFF),
-    error: Color(0xFF9C294C),
+    error: Color(0xFF8358BC),
     onError: Color(0xFFFFFFFF),
-    danger: Color(0xFFD20F39),
-    dangerLine: Color(0xFFF0AEBC),
-    button: Color(0xFFE6E9EF),
-    avatar: Color(0xFFC8B6E0),
-    avatarBorder: Color(0xFFC8B6E0),
-    avatarText: Color(0xFF181926),
-    note: Color(0xFFE6E9EF),
-    noteBorder: Color(0xFFCCD0DA),
-    overlay: Color(0x8024273A),
-    logo: LogoColors(
-      Color(0xFF363A4F), Color(0xFF6A548C), Color(0xFF8358BC), Color(0xFFAB8ED0),
-      Color(0xFFC8B6E0), Color(0xFFF4F0F9), Color(0xFFF4F0F9),
-    ),
+    danger: Color(0xFFC62828),
+    dangerLine: Color(0xFFE8A9A9),
+    button: Color(0xFFE9E6EF),
+    avatar: Color(0xFF8358BC),
+    avatarBorder: Color(0xFF8358BC),
+    avatarText: Color(0xFFFFFFFF),
+    note: Color(0xFFE9E6EF),
+    noteBorder: Color(0xFFD2CFD9),
+    overlay: Color(0x801E2030),
+    logo: LogoColors(Color(0xFF1E2030), Color(0xFF463A6E), Color(0xFF8358BC), Color(0xFFC8B6E0), Color(0xFFF4F0F9)),
   );
 
-  /// Nord, light: Snow Storm pages, a Polar Night sidebar, Frost blues, and a deepened Aurora red for alerts.
+  /// Nord: five Nord colors, Polar Night nord0 and nord2, Frost nord10 and nord8, and Snow Storm nord6, with white
+  /// cards. The page is the lightest color and the sidebar the darkest.
   static const nord = AppPalette(
     brightness: Brightness.light,
     ink: Color(0xFF2E3440),
     onInk: Color(0xFFECEFF4),
-    ink2: Color(0xFF4C566A),
-    ink3: Color(0xFF5E6779),
-    ink4: Color(0xFF8F98AA),
-    line: Color(0xFFE5E9F0),
-    field: Color(0xFFC9D1DE),
+    ink2: Color(0xFF5C616A),
+    ink3: Color(0xFF777B83),
+    ink4: Color(0xFFA1A4A9),
+    line: Color(0xFFD9DCE2),
+    field: Color(0xFFC6CAD0),
     page: Color(0xFFECEFF4),
-    panel: Color(0xFFE5E9F0),
-    sidebar: Color(0xFF3B4252),
+    panel: Color(0xFFE2E6EB),
+    sidebar: Color(0xFF2E3440),
     sidebarInk: Color(0xFFECEFF4),
-    sidebarMuted: Color(0xFFC0C8D6),
-    sidebarLine: Color(0xFF4C566A),
-    navOn: Color(0xFF81A1C1),
-    onNavOn: Color(0xFF2E3440),
+    sidebarMuted: Color(0xFFAAAEB5),
+    sidebarLine: Color(0xFF505660),
+    navOn: Color(0xFF5E81AC),
+    onNavOn: Color(0xFFFFFFFF),
     userCard: Color(0xFF434C5E),
-    soft: Color(0xFFE5E9F0),
-    barLine: Color(0xFFBCC6D6),
+    soft: Color(0xFFE2E6EB),
+    barLine: Color(0xFFCED1D7),
     pressShade: Color(0x262E3440),
     card: Color(0xFFFFFFFF),
     fieldFill: Color(0xFFFFFFFF),
+    focus: Color(0xFF2E3440),
     accent: Color(0xFF2E3440),
     onAccent: Color(0xFFECEFF4),
-    tag: Color(0xFF81A1C1),
-    onTag: Color(0xFF2E3440),
-    full: Color(0xFF2E3440),
-    onFull: Color(0xFFECEFF4),
-    half: Color(0xFF5E81AC),
-    onHalf: Color(0xFFFFFFFF),
-    barEmpty: Color(0xFFD8DEE9),
-    barBorder: Color(0xFFC9D1DE),
-    alert: Color(0xFFA5424C),
+    tag: Color(0xFF434C5E),
+    onTag: Color(0xFFFFFFFF),
+    full: Color(0xFF434C5E),
+    onFull: Color(0xFFFFFFFF),
+    half: Color(0xFF88C0D0),
+    onHalf: Color(0xFF2E3440),
+    barEmpty: Color(0xFFC9E3EA),
+    barBorder: Color(0xFFC6CAD0),
+    alert: Color(0xFF5E81AC),
     onAlert: Color(0xFFFFFFFF),
-    error: Color(0xFFA5424C),
+    error: Color(0xFF5E81AC),
     onError: Color(0xFFFFFFFF),
-    danger: Color(0xFFA5424C),
-    dangerLine: Color(0xFFE2B4B9),
-    button: Color(0xFFE5E9F0),
-    avatar: Color(0xFF81A1C1),
-    avatarBorder: Color(0xFF81A1C1),
-    avatarText: Color(0xFF2E3440),
-    note: Color(0xFFE5E9F0),
-    noteBorder: Color(0xFFC9D1DE),
+    danger: Color(0xFFC62828),
+    dangerLine: Color(0xFFE8A9A9),
+    button: Color(0xFFE2E6EB),
+    avatar: Color(0xFF5E81AC),
+    avatarBorder: Color(0xFF5E81AC),
+    avatarText: Color(0xFFFFFFFF),
+    note: Color(0xFFE2E6EB),
+    noteBorder: Color(0xFFCED1D7),
     overlay: Color(0x802E3440),
-    logo: LogoColors(
-      Color(0xFF434C5E), Color(0xFF5E81AC), Color(0xFF81A1C1), Color(0xFFA5BBD2),
-      Color(0xFFC8D5E3), Color(0xFFFFFFFF), Color(0xFFFFFFFF),
-    ),
+    logo: LogoColors(Color(0xFF2E3440), Color(0xFF434C5E), Color(0xFF5E81AC), Color(0xFF88C0D0), Color(0xFFECEFF4)),
   );
 
-  /// Rift, light: the logo's colors. Navy text, crimson for the selected item, Half, and alerts, plum for Full,
-  /// cream pages, and a midnight sidebar so the logo sits on it the way it was drawn.
+  /// Rift: the logo's five colors, navy, plum, rose, tan, and cream, with white cards. The page is the cream and
+  /// the sidebar the navy.
   static const rift = AppPalette(
     brightness: Brightness.light,
-    ink: Color(0xFF1B143B),
-    onInk: Color(0xFFFFF9F2),
-    ink2: Color(0xFF5E5670),
-    ink3: Color(0xFF6E6680),
-    ink4: Color(0xFFA39BB0),
-    line: Color(0xFFEFE3D8),
-    field: Color(0xFFE2D3C5),
-    page: Color(0xFFFFF9F2),
-    panel: Color(0xFFF7ECE2),
-    sidebar: Color(0xFF130F25),
-    sidebarInk: Color(0xFFFFF9F2),
-    sidebarMuted: Color(0xFFB9B0D0),
-    sidebarLine: Color(0xFF3A3160),
-    navOn: Color(0xFFB7385A),
-    onNavOn: Color(0xFFFFF9F2),
-    userCard: Color(0xFF1B143B),
-    soft: Color(0xFFF7ECE2),
-    barLine: Color(0xFFD9C6B4),
-    pressShade: Color(0x26130F25),
+    ink: Color(0xFF171732),
+    onInk: Color(0xFFF7E4D6),
+    ink2: Color(0xFF4A4A5F),
+    ink3: Color(0xFF68687A),
+    ink4: Color(0xFF9797A3),
+    line: Color(0xFFE1D0C6),
+    field: Color(0xFFCABBB5),
+    page: Color(0xFFF7E4D6),
+    panel: Color(0xFFECDACE),
+    sidebar: Color(0xFF171732),
+    sidebarInk: Color(0xFFF7E4D6),
+    sidebarMuted: Color(0xFFA99C9D),
+    sidebarLine: Color(0xFF3F3C50),
+    navOn: Color(0xFFAE3753),
+    onNavOn: Color(0xFFFFFFFF),
+    userCard: Color(0xFF441D43),
+    soft: Color(0xFFECDACE),
+    barLine: Color(0xFFD3C3BC),
+    pressShade: Color(0x26171732),
     card: Color(0xFFFFFFFF),
     fieldFill: Color(0xFFFFFFFF),
-    accent: Color(0xFF1B143B),
-    onAccent: Color(0xFFFFF9F2),
-    tag: Color(0xFFB7385A),
-    onTag: Color(0xFFFFF9F2),
-    full: Color(0xFF55004D),
-    onFull: Color(0xFFFFF9F2),
-    half: Color(0xFFB7385A),
+    focus: Color(0xFF171732),
+    accent: Color(0xFF171732),
+    onAccent: Color(0xFFF7E4D6),
+    tag: Color(0xFF441D43),
+    onTag: Color(0xFFFFFFFF),
+    full: Color(0xFF441D43),
+    onFull: Color(0xFFFFFFFF),
+    half: Color(0xFFAE3753),
     onHalf: Color(0xFFFFFFFF),
-    barEmpty: Color(0xFFFCE7D6),
-    barBorder: Color(0xFFE2CDB9),
-    alert: Color(0xFFB7385A),
+    barEmpty: Color(0xFFF3DAC7),
+    barBorder: Color(0xFFCABBB5),
+    alert: Color(0xFFAE3753),
     onAlert: Color(0xFFFFFFFF),
-    error: Color(0xFFB7385A),
+    error: Color(0xFFAE3753),
     onError: Color(0xFFFFFFFF),
-    danger: Color(0xFFB7385A),
-    dangerLine: Color(0xFFE9B9C5),
-    button: Color(0xFFF7ECE2),
-    avatar: Color(0xFFB7385A),
-    avatarBorder: Color(0xFFB7385A),
-    avatarText: Color(0xFFFFF9F2),
-    note: Color(0xFFF7ECE2),
-    noteBorder: Color(0xFFE2D3C5),
-    overlay: Color(0x80130F25),
-    logo: LogoColors(
-      Color(0xFF1B143B), Color(0xFF55004D), Color(0xFFB7385A), Color(0xFFF0957E),
-      Color(0xFFFFC79A), Color(0xFFFFF9F2), Color(0xFFFFF9F2),
-    ),
+    danger: Color(0xFFC62828),
+    dangerLine: Color(0xFFE8A9A9),
+    button: Color(0xFFECDACE),
+    avatar: Color(0xFFAE3753),
+    avatarBorder: Color(0xFFAE3753),
+    avatarText: Color(0xFFFFFFFF),
+    note: Color(0xFFECDACE),
+    noteBorder: Color(0xFFD3C3BC),
+    overlay: Color(0x80171732),
+    logo: LogoColors(Color(0xFF171732), Color(0xFF441D43), Color(0xFFAE3753), Color(0xFFE5AD82), Color(0xFFF7E4D6)),
+  );
+
+  /// The setup and sign-in screens, while no employee is signed in: Rift's five colors turned dark, a navy page
+  /// and cards a step lighter, so the signed-out part of the app matches the sidebar and the logo. Not a theme
+  /// an employee can pick (it isn't in [AppTheme]). Appearance switches to it at sign-out and away at sign-in.
+  static const signedOut = AppPalette(
+    brightness: Brightness.dark,
+    ink: Color(0xFFF7E4D6),
+    onInk: Color(0xFF171732),
+    ink2: Color(0xFFB8ABA8),
+    ink3: Color(0xFF998E91),
+    ink4: Color(0xFF756D77),
+    line: Color(0xFF363449),
+    field: Color(0xFF4D4859),
+    page: Color(0xFF171732),
+    panel: Color(0xFF171732),
+    sidebar: Color(0xFF171732),
+    sidebarInk: Color(0xFFF7E4D6),
+    sidebarMuted: Color(0xFFA99C9D),
+    sidebarLine: Color(0xFF3F3C50),
+    navOn: Color(0xFFAE3753),
+    onNavOn: Color(0xFFFFFFFF),
+    userCard: Color(0xFF27253D),
+    soft: Color(0xFF27253D),
+    barLine: Color(0xFF3F3C50),
+    pressShade: Color(0x26F7E4D6),
+    card: Color(0xFF24233C),
+    fieldFill: Color(0xFF171732),
+    // the navy's hue, brighter, so it reads as focus and not as an error
+    focus: Color(0xFF5E5ECC),
+    accent: Color(0xFFAE3753),
+    onAccent: Color(0xFFFFFFFF),
+    tag: Color(0xFF441D43),
+    onTag: Color(0xFFF7E4D6),
+    full: Color(0xFF441D43),
+    onFull: Color(0xFFF7E4D6),
+    half: Color(0xFFE5AD82),
+    onHalf: Color(0xFF171732),
+    barEmpty: Color(0xFF39364B),
+    barBorder: Color(0xFF565060),
+    alert: Color(0xFFAE3753),
+    onAlert: Color(0xFFFFFFFF),
+    error: Color(0xFFE5AD82),
+    onError: Color(0xFF171732),
+    danger: Color(0xFFD76868),
+    dangerLine: Color(0xFF80212C),
+    button: Color(0xFF2D2C42),
+    avatar: Color(0xFFAE3753),
+    avatarBorder: Color(0xFFAE3753),
+    avatarText: Color(0xFFFFFFFF),
+    note: Color(0xFF29273F),
+    noteBorder: Color(0xFF3F3C50),
+    overlay: Color(0x99000000),
+    logo: LogoColors(Color(0xFF171732), Color(0xFF441D43), Color(0xFFAE3753), Color(0xFFE5AD82), Color(0xFFF7E4D6)),
   );
 }
 
 /// The colors of the theme in use. They are getters, not constants, because the signed-in employee picks the
 /// theme (see appearance.dart). ImpApp redraws every screen when it changes, so widgets read them in build.
 class AppColors {
-  static AppPalette _palette = AppPalette.core;
+  // The signed-out palette until someone signs in (see appearance.dart)
+  static AppPalette _palette = AppPalette.signedOut;
 
   /// Switches every color at once. Only Appearance calls this, and then tells ImpApp to redraw.
   static void use(AppPalette palette) => _palette = palette;
@@ -314,6 +368,7 @@ class AppColors {
   static Color get pressShade => _palette.pressShade;
   static Color get card => _palette.card;
   static Color get fieldFill => _palette.fieldFill;
+  static Color get focus => _palette.focus;
   static Color get accent => _palette.accent;
   static Color get onAccent => _palette.onAccent;
   static Color get tag => _palette.tag;
@@ -375,6 +430,12 @@ ThemeData buildTheme([AppTheme? theme]) {
       labelLarge: TextStyle(fontSize: 14, height: 1.3, letterSpacing: 0),
       titleMedium: TextStyle(fontSize: 15, height: 1.3, letterSpacing: 0),
     ),
+    // The cursor and selected text in fields use the focus color, like the field's border
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: p.focus,
+      selectionColor: p.focus.withValues(alpha: 0.35),
+      selectionHandleColor: p.focus,
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.fieldFill,
@@ -383,7 +444,7 @@ ThemeData buildTheme([AppTheme? theme]) {
       hintStyle: TextStyle(color: p.ink4, fontStyle: FontStyle.italic),
       border: outline(p.field, 1.5),
       enabledBorder: outline(p.field, 1.5),
-      focusedBorder: outline(p.accent, 2),
+      focusedBorder: outline(p.focus, 2),
     ),
     // Pages switch with a hard cut, no slide or fade (see _NoTransition).
     pageTransitionsTheme: const PageTransitionsTheme(

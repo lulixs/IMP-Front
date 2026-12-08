@@ -43,7 +43,6 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
   Widget build(BuildContext context) {
     return SetupLayout(
       step: 4,
-      subtitle: 'Confirm your details.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

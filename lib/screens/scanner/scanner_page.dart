@@ -124,7 +124,7 @@ class _ScannerPageState extends State<ScannerPage> {
     final CameraBuilder camera = widget.camera ?? (_, onCode) => _Camera(onCode: onCode);
     final sheet = _sheet;
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.sidebar,
       body: Stack(
         children: [
           Positioned.fill(child: camera(context, _onCode)),
@@ -145,7 +145,7 @@ class _ScannerPageState extends State<ScannerPage> {
 
   Widget _topBar(BuildContext context) {
     return Container(
-      color: _barColor,
+      color: _barColor(),
       padding: EdgeInsets.fromLTRB(22, MediaQuery.paddingOf(context).top + 20, 22, 20),
       child: Row(
         children: [
@@ -171,23 +171,23 @@ class _ScannerPageState extends State<ScannerPage> {
 
   Widget _instructions() {
     return Container(
-      color: _barColor,
+      color: _barColor(),
       padding: const EdgeInsets.fromLTRB(26, 22, 26, 26),
-      child: const SafeArea(
+      child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            const Text(
               'Point the camera at a box label',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
             ),
-            SizedBox(height: 6),
+            const SizedBox(height: 6),
             Text(
               'The box page opens as soon as the code is read',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFFE2E2E2), fontSize: 14),
+              style: TextStyle(color: AppColors.sidebarMuted, fontSize: 14),
             ),
           ],
         ),
@@ -196,8 +196,8 @@ class _ScannerPageState extends State<ScannerPage> {
   }
 }
 
-/// The dark see-through bars at the top and bottom, over the camera
-const _barColor = Color(0xD1222222);
+/// The dark see-through bars at the top and bottom, over the camera: the theme's darkest color
+Color _barColor() => AppColors.sidebar.withValues(alpha: 0.82);
 
 /// The sheet after a scan that didn't open a box (05b, 05c, or a failed load), with Back and Scan again.
 class _ResultSheet extends StatelessWidget {

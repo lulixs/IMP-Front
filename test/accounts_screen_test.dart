@@ -102,8 +102,9 @@ void main() {
       final s = FakeAccountsServer();
       await show(tester, s, s.session());
 
-      final text = tester.widget<Text>(find.descendant(of: find.widgetWithText(PressFill, 'Accounts'), matching: find.text('Accounts')));
-      expect(text.style!.color, AppColors.onNavOn);
+      // The selected item is filled with navOn (its text color can't tell in Rift, where every item's text is cream)
+      final fill = find.ancestor(of: find.widgetWithText(PressFill, 'Accounts'), matching: find.byType(Material)).first;
+      expect(tester.widget<Material>(fill).color, AppColors.navOn);
     });
 
     testWidgets('an empty store shows the empty message', (tester) async {

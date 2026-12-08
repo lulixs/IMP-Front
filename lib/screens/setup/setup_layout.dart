@@ -4,38 +4,30 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 
 /// The frame shared by the first-time setup steps (wireframes 01c to 01e, plus
-/// Confirmation): logo, title, subtitle, the list of steps, and a white card for
-/// the step's form.
+/// Confirmation): a large logo, the title, the list of steps, and a card for the
+/// step's form, all in the dark signed-out colors.
 class SetupLayout extends StatelessWidget {
-  static const steps = ['Master account', 'Tablet name', 'First employee', 'Confirmation'];
+  static const steps = ['Master', 'Device', 'Employee', 'Confirm'];
 
   final int step; // 1 to steps.length
-  /// Shown after "First-time setup, step x of y." The step count is added here.
-  final String subtitle;
   final Widget child;
 
-  const SetupLayout({super.key, required this.step, required this.subtitle, required this.child});
+  const SetupLayout({super.key, required this.step, required this.child});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.panel,
+      backgroundColor: AppColors.page,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 40),
             child: Column(
               children: [
-                const Logo(),
-                const SizedBox(height: 26),
-                const Text('Set up IMP', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                Text(
-                  'First-time setup, step $step of ${steps.length}. $subtitle',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: AppColors.ink2),
-                ),
-                const SizedBox(height: 18),
+                const Logo(width: 400),
+                const SizedBox(height: 24),
+                const Text('Set up RIFT', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 14),
                 Wrap(
                   spacing: 22,
                   runSpacing: 6,
