@@ -111,15 +111,15 @@ void main() {
     testWidgets('the Master only items that are not built yet still do nothing', (tester) async {
       await showDashboard(tester);
 
-      for (final label in ['Devices', 'Audit Log']) {
-        expect(tester.widget<InkWell>(item(label)).onTap, isNull, reason: label);
-      }
+      expect(tester.widget<InkWell>(item('Devices')).onTap, isNull);
     });
 
-    testWidgets('Accounts has an action', (tester) async {
+    testWidgets('Accounts and Audit Log have an action', (tester) async {
       await showDashboard(tester);
 
-      expect(tester.widget<InkWell>(item('Accounts')).onTap, isNotNull);
+      for (final label in ['Accounts', 'Audit Log']) {
+        expect(tester.widget<InkWell>(item(label)).onTap, isNotNull, reason: label);
+      }
     });
   });
 

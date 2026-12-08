@@ -6,6 +6,7 @@ import '../appearance.dart';
 import '../idle_sign_out.dart';
 import '../screens/accounts/accounts_screen.dart';
 import '../screens/alerts/alerts_screen.dart';
+import '../screens/audit_log/audit_log_screen.dart';
 import '../screens/boxes/boxes_screen.dart';
 import '../screens/buildings/buildings_screen.dart';
 import '../screens/categories/categories_screen.dart';
@@ -113,7 +114,7 @@ class AppShell extends StatelessWidget {
 
 /// Opens a sidebar page in place of the current one, so Back from a box goes to the list and the stack
 /// doesn't grow every time the employee switches pages. Dashboard, Boxes, Accounts, Buildings, Categories, Deleted
-/// Items, Settings, and Alerts exist so far.
+/// Items, Audit Log, Settings, and Alerts exist so far.
 /// [focusSearch] puts the cursor in the Boxes search field (the Search button).
 void _showSection(BuildContext context, Session session, Section section, {bool focusSearch = false}) {
   final api = ApiScope.of(context);
@@ -125,6 +126,7 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
     Section.accounts => AccountsScreen(api: api, session: session),
     Section.buildings => BuildingsScreen(api: api, session: session),
     Section.deleted => DeletedItemsScreen(api: api, session: session),
+    Section.audit => AuditLogScreen(api: api, session: session),
     Section.settings => SettingsPage(api: api, session: session),
     Section.alerts => AlertsScreen(api: api, session: session),
     _ => throw ArgumentError('No page for $section yet'),
@@ -193,9 +195,9 @@ class _Sidebar extends StatelessWidget {
     );
   }
 
-  /// What tapping an item does. Dashboard, Boxes, Categories, Accounts, Buildings, and Deleted Items (the last
-  /// three Master mode only) open their pages, and the current page's item just closes the drawer. The other
-  /// items aren't built yet.
+  /// What tapping an item does. Dashboard, Boxes, Categories, Accounts, Buildings, Deleted Items, and Audit Log
+  /// (the last four Master mode only) open their pages, and the current page's item just closes the drawer. The
+  /// other items aren't built yet.
   VoidCallback? _tapFor(BuildContext context, Section section) {
     const built = {
       Section.dashboard,
@@ -204,6 +206,7 @@ class _Sidebar extends StatelessWidget {
       Section.accounts,
       Section.buildings,
       Section.deleted,
+      Section.audit,
     };
     if (!built.contains(section)) return null;
     return () {
