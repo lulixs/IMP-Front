@@ -40,7 +40,9 @@ void main() {
 
     expect(find.text('🧥 Coats'), findsOneWidget);
     expect(find.text('6 racked boxes'), findsOneWidget);
-    expect(find.text('3 full   2 half   1 empty'), findsOneWidget);
+    expect(find.text('3 full'), findsOneWidget);
+    expect(find.text('2 half'), findsOneWidget);
+    expect(find.text('1 empty'), findsOneWidget);
   });
 
   testWidgets('A category without a symbol shows the name alone', (tester) async {
@@ -59,7 +61,9 @@ void main() {
     await showCard(tester, category(full: 0, half: 0, empty: 0));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('0 full   0 half   0 empty'), findsOneWidget);
+    expect(find.text('0 full'), findsOneWidget);
+    expect(find.text('0 half'), findsOneWidget);
+    expect(find.text('0 empty'), findsOneWidget);
   });
 
   testWidgets('Shows "No alerts" or how many are stored too long', (tester) async {

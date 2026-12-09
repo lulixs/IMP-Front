@@ -141,7 +141,6 @@ class _CategoryDialogState<T> extends State<_CategoryDialog<T>> {
                   onSubmitted: (_) => _submit(),
                   decoration: const InputDecoration(counterText: ''),
                 ),
-                const Hint('Must be different from every other category'),
                 const SizedBox(height: 18),
                 Text.rich(
                   TextSpan(
@@ -179,7 +178,6 @@ class _CategoryDialogState<T> extends State<_CategoryDialog<T>> {
                     ),
                   ],
                 ),
-                const Hint('Shown with the category name on the dashboard and in lists'),
                 const SizedBox(height: 20),
                 // A Wrap, so on a narrow screen the buttons stack instead of overflowing
                 Wrap(

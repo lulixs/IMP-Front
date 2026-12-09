@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -15,15 +16,27 @@ int? boxIdFromCode(String code) {
   return match == null ? null : int.parse(match.group(1)!);
 }
 
-/// Builds the camera view. It calls onCode with the text of each QR code it reads. Tests pass a fake camera.
+/// Builds the camera view. It calls onCode with the text of each QR code it reads inside the crosshair, again and
+/// again while the code stays there. Tests pass a fake camera.
 typedef CameraBuilder = Widget Function(BuildContext context, void Function(String code) onCode);
+
+/// The side of the square crosshair in the middle of the screen. Only a code inside it is read.
+const viewfinderSize = 300.0;
+
+/// The crosshair's square in a camera view of [size]: centered, [viewfinderSize] on each side.
+Rect viewfinderRect(Size size) =>
+    Rect.fromCenter(center: size.center(Offset.zero), width: viewfinderSize, height: viewfinderSize);
 
 /// QR scanner (US-10, wireframes 05a to 05c). It reads a box label and opens the box with openBox, which swaps
 /// this screen for the Box page, so Back from the Box page returns to where Scan was tapped.
 ///
+/// Only a code inside the crosshair is read, and it has to stay there for [holdTime] before anything happens, so a
+/// label next to the one wanted isn't opened by mistake. The crosshair turns the theme's bright color as soon as it
+/// reads a box label, and a bar fills while it is held. Pulling the camera away before then turns it back.
+///
 /// - A code that isn't `IMP-` and a number, or a box the server doesn't have, shows "No box matches this code" (05b).
 ///   A code that isn't a label never reaches the server.
-/// - A soft-deleted box shows who deleted it and when (05c).
+/// - A soft-deleted box shows when it was deleted (05c), by "an employee" without a name.
 /// - A failed load (no connection, for example) shows the server's sentence.
 ///
 /// Every sheet has Back and Scan again.
@@ -32,6 +45,13 @@ class ScannerPage extends StatefulWidget {
   final CameraBuilder? camera;
 
   const ScannerPage({super.key, this.camera});
+
+  /// How long a code has to stay in the crosshair before it is looked up.
+  static const holdTime = Duration(milliseconds: 1500);
+
+  /// A code not read again for this long has left the crosshair, and the hold starts over. The camera reads a code
+  /// in view about every 0.25 seconds, so this allows a couple of missed reads.
+  static const lostAfter = Duration(milliseconds: 600);
 
   @override
   State<ScannerPage> createState() => _ScannerPageState();
@@ -56,7 +76,7 @@ class _Failed extends _Sheet {
   const _Failed(this.message);
 }
 
-class _ScannerPageState extends State<ScannerPage> {
+class _ScannerPageState extends State<ScannerPage> with SingleTickerProviderStateMixin {
   // The sheet on show, or null while scanning
   _Sheet? _sheet;
 
@@ -64,13 +84,46 @@ class _ScannerPageState extends State<ScannerPage> {
   // second, so every read in between is ignored.
   bool _opening = false;
 
-  // The debug-only "Type a code" field. Kept for the life of the screen, since the popup still shows it while closing.
-  final _typed = TextEditingController(text: 'IMP-');
+  // The code being held in the crosshair, or null when there is none
+  String? _holding;
+
+  // Runs from 0 to 1 over holdTime while a code is held, and looks it up when it reaches 1. The bar shows it.
+  late final _hold = AnimationController(vsync: this, duration: ScannerPage.holdTime)
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) _holdDone();
+    });
+
+  // Ends the hold when the code stops being read
+  Timer? _lost;
 
   @override
   void dispose() {
-    _typed.dispose();
+    _lost?.cancel();
+    _hold.dispose();
     super.dispose();
+  }
+
+  /// Each read from the camera. A new code starts the hold, and the same code again keeps it going.
+  void _onRead(String code) {
+    if (_opening || _sheet != null) return;
+    if (code != _holding) {
+      setState(() => _holding = code);
+      _hold.forward(from: 0);
+    }
+    _lost?.cancel();
+    _lost = Timer(ScannerPage.lostAfter, _stopHolding);
+  }
+
+  void _stopHolding() {
+    _lost?.cancel();
+    _hold.reset();
+    if (mounted && _holding != null) setState(() => _holding = null);
+  }
+
+  void _holdDone() {
+    final code = _holding;
+    _stopHolding();
+    if (code != null) _onCode(code);
   }
 
   Future<void> _onCode(String code) async {
@@ -98,38 +151,29 @@ class _ScannerPageState extends State<ScannerPage> {
 
   void _scanAgain() => setState(() => _sheet = null);
 
-  /// Debug builds only: type a code instead of scanning one, for the emulator and Chrome without a label.
-  Future<void> _typeCode() async {
-    final code = await showDialog<String>(
-      context: context,
-      barrierColor: AppColors.overlay,
-      builder: (context) => AlertDialog(
-        title: const Text('Type a code (debug only)'),
-        content: TextField(
-          controller: _typed,
-          autofocus: true,
-          onSubmitted: (value) => Navigator.of(context).pop(value),
-        ),
-        actions: [
-          SecondaryButton('Cancel', expand: false, onPressed: () => Navigator.of(context).pop()),
-          PrimaryButton('Scan', expand: false, onPressed: () => Navigator.of(context).pop(_typed.text)),
-        ],
-      ),
-    );
-    if (code != null && mounted) await _onCode(code);
-  }
+  /// True while a box label is held in the crosshair. Any other code is held too, but isn't a box.
+  bool get _seesBox => _holding != null && boxIdFromCode(_holding!) != null;
 
   @override
   Widget build(BuildContext context) {
     final CameraBuilder camera = widget.camera ?? (_, onCode) => _Camera(onCode: onCode);
     final sheet = _sheet;
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.sidebar,
       body: Stack(
         children: [
-          Positioned.fill(child: camera(context, _onCode)),
-          const IgnorePointer(
-            child: Center(child: SizedBox(width: 300, height: 300, child: CustomPaint(painter: _ViewfinderPainter()))),
+          Positioned.fill(child: camera(context, _onRead)),
+          IgnorePointer(
+            child: Center(
+              child: SizedBox(
+                width: viewfinderSize,
+                height: viewfinderSize,
+                child: CustomPaint(
+                  key: const ValueKey('viewfinder'),
+                  painter: ViewfinderPainter(_seesBox ? _bright() : Colors.white),
+                ),
+              ),
+            ),
           ),
           Positioned(left: 0, right: 0, top: 0, child: _topBar(context)),
           Positioned(
@@ -145,7 +189,7 @@ class _ScannerPageState extends State<ScannerPage> {
 
   Widget _topBar(BuildContext context) {
     return Container(
-      color: _barColor,
+      color: _barColor(),
       padding: EdgeInsets.fromLTRB(22, MediaQuery.paddingOf(context).top + 20, 22, 20),
       child: Row(
         children: [
@@ -157,37 +201,46 @@ class _ScannerPageState extends State<ScannerPage> {
           ),
           const SizedBox(width: 16),
           const Expanded(
-            child: Text('Scan a box', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
+            child: Text('Scan', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
           ),
-          if (kDebugMode)
-            TextButton(
-              onPressed: _typeCode,
-              child: const Text('Type a code', style: TextStyle(color: Colors.white)),
-            ),
         ],
       ),
     );
   }
 
+  /// The bar at the bottom while scanning: what to do, centered, with the hold filling along its top edge.
   Widget _instructions() {
     return Container(
-      color: _barColor,
-      padding: const EdgeInsets.fromLTRB(26, 22, 26, 26),
-      child: const SafeArea(
+      color: _barColor(),
+      child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Stack(
           children: [
-            Text(
-              'Point the camera at a box label',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 26),
+              child: Center(
+                heightFactor: 1,
+                child: Text(
+                  _holding == null ? 'Point the camera at a box label' : 'Hold steady',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+                ),
+              ),
             ),
-            SizedBox(height: 6),
-            Text(
-              'The box page opens as soon as the code is read',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFFE2E2E2), fontSize: 14),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: AnimatedBuilder(
+                animation: _hold,
+                builder: (context, _) => LinearProgressIndicator(
+                  key: const ValueKey('hold'),
+                  value: _hold.value,
+                  minHeight: 4,
+                  color: _bright(),
+                  backgroundColor: Colors.transparent,
+                ),
+              ),
             ),
           ],
         ),
@@ -196,8 +249,12 @@ class _ScannerPageState extends State<ScannerPage> {
   }
 }
 
-/// The dark see-through bars at the top and bottom, over the camera
-const _barColor = Color(0xD1222222);
+/// The dark see-through bars at the top and bottom, over the camera: the theme's darkest color
+Color _barColor() => AppColors.sidebar.withValues(alpha: 0.82);
+
+/// The crosshair and hold bar while a box label is held: the theme's second-lightest color (Rift's tan, Nord's frost,
+/// Core's lilac), the brightest that still stands out on a camera picture.
+Color _bright() => AppColors.logo.band3;
 
 /// The sheet after a scan that didn't open a box (05b, 05c, or a failed load), with Back and Scan again.
 class _ResultSheet extends StatelessWidget {
@@ -215,8 +272,8 @@ class _ResultSheet extends StatelessWidget {
         ),
       _Deleted(:final box) => (
           'Box ${boxNumber(box.id)} was deleted',
-          '${box.deletedBy?.name ?? 'Someone'} deleted this box on ${_date(box.deletedAt!)}. It is hidden until '
-              'the Master account restores it from Deleted Items.',
+          'This box was deleted by an employee on ${_date(box.deletedAt!)}. '
+              'It will be hidden until it is restored by the Master Account.',
         ),
       _Failed(message: final sentence) => ("Couldn't open the box", sentence),
     };
@@ -275,7 +332,12 @@ class _Camera extends StatefulWidget {
 }
 
 class _CameraState extends State<_Camera> {
-  final _controller = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
+  // Normal speed reads a code in view about every 0.25 seconds, which keeps a held code's hold going
+  final _controller = MobileScannerController(
+    formats: const [BarcodeFormat.qrCode],
+    detectionSpeed: DetectionSpeed.normal,
+    detectionTimeoutMs: 250,
+  );
 
   @override
   void dispose() {
@@ -285,8 +347,14 @@ class _CameraState extends State<_Camera> {
 
   @override
   Widget build(BuildContext context) {
+    // Only codes inside the crosshair are read. The camera fills the screen, so the crosshair is in its middle.
+    return LayoutBuilder(builder: (context, constraints) => _scanner(viewfinderRect(constraints.biggest)));
+  }
+
+  Widget _scanner(Rect window) {
     return MobileScanner(
       controller: _controller,
+      scanWindow: window,
       onDetect: (capture) {
         for (final barcode in capture.barcodes) {
           final code = barcode.rawValue;
@@ -335,14 +403,15 @@ class _CameraProblem extends StatelessWidget {
   }
 }
 
-/// The four corners in the middle of the screen that show where to hold the label.
-class _ViewfinderPainter extends CustomPainter {
-  const _ViewfinderPainter();
+/// The four corners in the middle of the screen that show where to hold the label, in [color].
+class ViewfinderPainter extends CustomPainter {
+  final Color color;
+  const ViewfinderPainter(this.color);
 
   @override
   void paint(Canvas canvas, Size s) {
     final paint = Paint()
-      ..color = Colors.white
+      ..color = color
       ..strokeWidth = 7
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -354,5 +423,5 @@ class _ViewfinderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(ViewfinderPainter oldDelegate) => oldDelegate.color != color;
 }

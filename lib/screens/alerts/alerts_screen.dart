@@ -111,12 +111,13 @@ class AlertsPage extends StatelessWidget {
     required this.onRetry,
   });
 
-  /// "7 boxes stored longer than the 180-day alert threshold, oldest first", as in wireframe 09.
+  /// "7 boxes have been stored longer than 180 days", the store's alert threshold.
   static String subtitle(AlertList alerts) {
     final count = alerts.boxes.length;
-    final threshold = '${alerts.alertThresholdDays}-day alert threshold';
-    if (count == 0) return 'No boxes stored longer than the $threshold';
-    return '$count ${count == 1 ? 'box' : 'boxes'} stored longer than the $threshold, oldest first';
+    final days = alerts.alertThresholdDays;
+    final longer = 'stored longer than $days ${days == 1 ? 'day' : 'days'}';
+    if (count == 0) return 'No boxes have been $longer';
+    return count == 1 ? '1 box has been $longer' : '$count boxes have been $longer';
   }
 
   @override
@@ -135,7 +136,7 @@ class AlertsPage extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 list == null ? '' : subtitle(list),
-                style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2),
+                style: TextStyle(fontSize: 14, color: AppColors.ink2),
               ),
             ],
           ),
@@ -158,11 +159,6 @@ class AlertsPage extends StatelessWidget {
           const SizedBox(height: 14),
         ],
         if (list != null) ...[
-          NoteBox(
-            'The alert threshold is the number of days a racked box can stay in storage, counted from its '
-            'racked-since date, before it raises an alert. It is ${list.alertThresholdDays} days. Only racked boxes '
-            'raise alerts. The Master account can change the threshold on the Settings page.',
-          ),
           if (list.boxes.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),

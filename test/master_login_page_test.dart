@@ -85,13 +85,13 @@ void main() {
     const expected = {
       MasterLoginMode.masterToggle: (
         'Activate Master Mode',
-        'Sign in with the Master account to unlock Master-only pages.',
+        'Sign in with the Master Account to unlock Master-only pages.',
         'Sign In',
       ),
-      MasterLoginMode.signIn: ('Sign In', 'Sign in with the Master account to use IMP on this tablet.', 'Sign In'),
+      MasterLoginMode.signIn: ('Sign In', 'Sign in with the Master Account to use IMP on this tablet.', 'Sign In'),
       MasterLoginMode.newTablet: (
         'Tablet Setup',
-        'Sign in with the Master account to add this tablet.',
+        'Sign in with the Master Account to add this tablet.',
         'Set up Tablet',
       ),
     };

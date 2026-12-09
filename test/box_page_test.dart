@@ -62,6 +62,12 @@ void main() {
     expect(prints, 1);
   });
 
+  testWidgets('A racked box says only when it went into storage', (tester) async {
+    await show(tester, page(sample()));
+
+    expect(find.text('In storage since 01/14/26.'), findsOneWidget);
+  });
+
   testWidgets('Save changes stays gray until an edit, and goes gray again when undone', (tester) async {
     await show(tester, page(sample()));
     expect(saveButton(tester).onPressed, isNull);

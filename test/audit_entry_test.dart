@@ -36,10 +36,10 @@ void main() {
       expect(entryWith({'targetType': 'BUILDING', 'targetLabel': 'Back Garage'}).targetText, 'Building Back Garage');
       expect(entryWith({'targetType': 'CATEGORY', 'targetLabel': 'Tools'}).targetText, 'Category Tools');
       expect(entryWith({'targetType': 'EMPLOYEE', 'targetLabel': 'Soos'}).targetText, 'Employee Soos');
-      expect(entryWith({'targetType': 'MASTER', 'targetLabel': 'master@example.com'}).targetText, 'Master account');
+      expect(entryWith({'targetType': 'MASTER', 'targetLabel': 'master@example.com'}).targetText, 'Master Account');
     });
 
-    test('a type the app has never seen shows its name and label, not "Master account"', () {
+    test('a type the app has never seen shows its name and label, not "Master Account"', () {
       expect(entryWith({'targetType': 'SHELF', 'targetLabel': 'A3'}).targetText, 'Shelf A3');
       expect(entryWith({'targetType': 'PRINTER_PROFILE', 'targetLabel': 'Front desk'}).targetText,
           'Printer profile Front desk');

@@ -93,16 +93,101 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // The camera reads a code in the crosshair about every 0.25 seconds
+    const readEvery = Duration(milliseconds: 250);
+
+    /// Keeps [code] in the crosshair for [time], read like the camera reads it.
+    Future<void> holdFor(WidgetTester tester, String code, Duration time) async {
+      var held = Duration.zero;
+      while (held < time) {
+        read(code);
+        await tester.pump(readEvery);
+        held += readEvery;
+      }
+    }
+
+    /// Holds [code] in the crosshair until it is looked up, then waits for the result.
     Future<void> scan(WidgetTester tester, String code) async {
-      read(code);
+      await holdFor(tester, code, ScannerPage.holdTime + readEvery);
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows the instructions while scanning', (tester) async {
+    testWidgets('shows the instructions while scanning, and nothing for debugging', (tester) async {
       await showScanner(tester, server(() => reply(sampleBox)));
 
-      expect(find.text('Scan a box'), findsOneWidget);
+      expect(find.text('Scan'), findsOneWidget);
       expect(find.text('Point the camera at a box label'), findsOneWidget);
+      expect(find.textContaining('as soon as'), findsNothing);
+      expect(find.text('Type a code'), findsNothing);
+    });
+
+    testWidgets('a code is looked up only after it is held for 1.5 seconds', (tester) async {
+      await showScanner(tester, server(() => reply(sampleBox)));
+
+      await holdFor(tester, 'IMP-6789', const Duration(milliseconds: 1250));
+      expect(requests, isEmpty);
+      expect(find.text('Hold steady'), findsOneWidget);
+      final bar = tester.widget<LinearProgressIndicator>(find.byKey(const ValueKey('hold')));
+      expect(bar.value, greaterThan(0.5), reason: 'the bar fills while the code is held');
+
+      await holdFor(tester, 'IMP-6789', const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(requests, contains('GET /api/boxes/6789'));
+      expect(find.text('Box #6789'), findsOneWidget);
+    });
+
+    testWidgets('a code that leaves the crosshair before 1.5 seconds is never looked up', (tester) async {
+      await showScanner(tester, server(() => reply(sampleBox)));
+
+      await holdFor(tester, 'IMP-6789', const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(requests, isEmpty);
+      expect(find.text('Point the camera at a box label'), findsOneWidget);
+      expect(tester.widget<LinearProgressIndicator>(find.byKey(const ValueKey('hold'))).value, 0);
+    });
+
+    testWidgets('moving to another label starts the wait over, and opens that one', (tester) async {
+      await showScanner(tester, server(() => reply(sampleBox)));
+
+      await holdFor(tester, 'IMP-1111', const Duration(seconds: 1));
+      await holdFor(tester, 'IMP-6789', const Duration(seconds: 1));
+      expect(requests, isEmpty, reason: 'neither was held for 1.5 seconds');
+
+      await holdFor(tester, 'IMP-6789', const Duration(milliseconds: 750));
+      await tester.pumpAndSettle();
+      expect(requests.where((r) => r.startsWith('GET /api/boxes/')), ['GET /api/boxes/6789']);
+    });
+
+    Color crosshair(WidgetTester tester) =>
+        (tester.widget<CustomPaint>(find.byKey(const ValueKey('viewfinder'))).painter! as ViewfinderPainter).color;
+
+    testWidgets('the crosshair turns bright as soon as it reads a box label, and back when the label leaves', (
+      tester,
+    ) async {
+      await showScanner(tester, server(() => reply(sampleBox)));
+      expect(crosshair(tester), Colors.white);
+
+      read('IMP-6789');
+      await tester.pump();
+      expect(crosshair(tester), AppColors.logo.band3, reason: 'at the first read, before the hold is up');
+
+      await tester.pump(ScannerPage.lostAfter);
+      expect(crosshair(tester), Colors.white);
+      expect(requests, isEmpty, reason: 'pulled away in time');
+    });
+
+    testWidgets('a code that is not a box label keeps the crosshair white', (tester) async {
+      await showScanner(tester, server(() => reply(sampleBox)));
+
+      read('https://example.com');
+      await tester.pump();
+
+      expect(crosshair(tester), Colors.white);
+    });
+
+    test('the crosshair is a 300 square in the middle of the camera view', () {
+      expect(viewfinderRect(const Size(1280, 800)), const Rect.fromLTWH(490, 250, 300, 300));
     });
 
     testWidgets('a box label opens the Box page in place of the scanner', (tester) async {
@@ -111,7 +196,7 @@ void main() {
 
       expect(requests, contains('GET /api/boxes/6789'));
       expect(find.text('Box #6789'), findsOneWidget);
-      expect(find.text('Scan a box'), findsNothing);
+      expect(find.byType(ScannerPage), findsNothing);
 
       // Back from the Box page returns to where Scan was tapped, not to the scanner
       await tester.tap(find.byIcon(Icons.arrow_back));
@@ -148,7 +233,12 @@ void main() {
       await scan(tester, 'IMP-6602');
 
       expect(find.text('Box #6602 was deleted'), findsOneWidget);
-      expect(find.textContaining('Grace Kim deleted this box on 11/20/26.'), findsOneWidget);
+      expect(
+        find.text(
+          'This box was deleted by an employee on 11/20/26. It will be hidden until it is restored by the Master Account.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Box #6602'), findsNothing);
     });
 
@@ -168,7 +258,7 @@ void main() {
       expect(find.text('No box matches this code'), findsOneWidget);
 
       await tester.tap(find.text('Scan again'));
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(find.text('Point the camera at a box label'), findsOneWidget);
 
       await scan(tester, 'IMP-6789');

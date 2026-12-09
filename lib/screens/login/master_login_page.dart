@@ -57,9 +57,9 @@ class _MasterLoginPageState extends State<MasterLoginPage> {
       };
 
   String get _subtitle => switch (widget.mode) {
-        MasterLoginMode.masterToggle => 'Sign in with the Master account to unlock Master-only pages.',
-        MasterLoginMode.signIn => 'Sign in with the Master account to use IMP on this tablet.',
-        MasterLoginMode.newTablet => 'Sign in with the Master account to add this tablet.',
+        MasterLoginMode.masterToggle => 'Sign in with the Master Account to unlock Master-only pages.',
+        MasterLoginMode.signIn => 'Sign in with the Master Account to use IMP on this tablet.',
+        MasterLoginMode.newTablet => 'Sign in with the Master Account to add this tablet.',
       };
 
   String get _buttonLabel => _askTabletName ? 'Set up Tablet' : 'Sign In';
@@ -112,7 +112,7 @@ class _MasterLoginPageState extends State<MasterLoginPage> {
                   controller: _tabletName,
                   autofocus: true,
                   inputFormatters: [LengthLimitingTextInputFormatter(maxTabletNameLength)],
-                  decoration: const InputDecoration(hintText: 'e.g. Processing tablet'),
+                  decoration: const InputDecoration(hintText: 'e.g. Processing Tablet'),
                   validator: validateTabletName,
                 ),
                 const SizedBox(height: 14),

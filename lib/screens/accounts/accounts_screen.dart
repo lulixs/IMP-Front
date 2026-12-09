@@ -6,6 +6,7 @@ import '../../models/employee_account.dart';
 import '../../session.dart';
 import '../../theme.dart';
 import '../../widgets/app_shell.dart';
+import '../../widgets/common.dart';
 import 'accounts_page.dart';
 import 'employee_actions.dart';
 
@@ -119,11 +120,19 @@ class _AccountsScreenState extends State<AccountsScreen> {
   }
 
   Future<void> _setActivated(EmployeeAccount employee, {required bool activate}) async {
+    final action = activate ? 'reactivate' : 'deactivate';
+    // A plain yes or no first, since deactivating signs the employee out of every tablet
+    final confirmed = await showConfirmPopup(
+      context,
+      title: 'Are you sure you want to $action ${employee.name}?',
+      confirmLabel: 'Yes',
+      cancelLabel: 'No',
+    );
+    if (!confirmed || !mounted) return;
     setState(() {
       _actionError = null;
       _waiting = true;
     });
-    final action = activate ? 'reactivate' : 'deactivate';
     bool reload = true;
     try {
       await widget.api.post('/api/employees/${employee.id}/$action', screen: _screen);

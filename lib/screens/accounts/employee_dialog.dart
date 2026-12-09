@@ -171,7 +171,6 @@ class _EmployeeDialogState<T> extends State<_EmployeeDialog<T>> {
                   inputFormatters: [LengthLimitingTextInputFormatter(100)],
                   decoration: const InputDecoration(counterText: ''),
                 ),
-                const Hint('Shown in the sign-in dropdown'),
                 const SizedBox(height: 18),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,8 +196,6 @@ class _EmployeeDialogState<T> extends State<_EmployeeDialog<T>> {
                     ),
                   ],
                 ),
-                if (!widget.pinRequired)
-                  const Hint('Leave both blank to keep the current PIN. A new PIN signs the employee out of every tablet.'),
                 const SizedBox(height: 20),
                 // A Wrap, so on a narrow screen the buttons stack instead of overflowing
                 Wrap(

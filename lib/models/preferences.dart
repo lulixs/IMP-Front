@@ -28,8 +28,14 @@ class Preferences {
 
   const Preferences({required this.theme, required this.boxNumberFormat});
 
-  /// What a new employee has, and what the sign-in screens show.
-  static const defaults = Preferences(theme: AppTheme.core, boxNumberFormat: BoxNumberFormat.short);
+  /// What a new employee has (IMP-Back docs/api/preferences.md), and what the app uses for a signed-in employee
+  /// whose preferences can't be loaded.
+  static const defaults = Preferences(theme: AppTheme.rift, boxNumberFormat: BoxNumberFormat.short);
+
+  /// What the app uses while no employee is signed in: first-time setup, tablet setup, the Master sign-in, and
+  /// the PIN screen. Rift, the app's own look, since there is nobody's choice to follow. Its colors are the dark
+  /// [AppPalette.signedOut], not the Rift theme an employee can pick (see Appearance).
+  static const signedOut = Preferences(theme: AppTheme.rift, boxNumberFormat: BoxNumberFormat.short);
 
   /// A missing or unknown value falls back to its default, so a reply the app doesn't expect still leaves it usable.
   factory Preferences.fromJson(Map<String, dynamic> json) => Preferences(

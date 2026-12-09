@@ -8,6 +8,7 @@ import 'package:imp_app/api/api_client.dart';
 import 'package:imp_app/api/api_exception.dart';
 import 'package:imp_app/api/auth_api.dart';
 import 'package:imp_app/api/token_store.dart';
+import 'package:imp_app/theme.dart';
 
 // Each sign-in call against IMP-Back docs/api/auth.md: its method and path, the token it sends, its body,
 // what it returns, and what it saves.
@@ -56,6 +57,20 @@ void main() {
     test('Returns what the server says', () async {
       expect(await replying(200, '{"isSetUp": true}').isSetUp(), isTrue);
       expect(await replying(200, '{"isSetUp": false}').isSetUp(), isFalse);
+    });
+  });
+
+  group('setupStatus', () {
+    test('Reads the store\'s default tablet theme too', () async {
+      final status = await replying(200, '{"isSetUp": true, "defaultTabletTheme": "nord"}').setupStatus();
+
+      expect((status.isSetUp, status.defaultTabletTheme), (true, AppTheme.nord));
+    });
+
+    test('Rift when the server sends none, or one the app doesn\'t know', () async {
+      expect((await replying(200, '{"isSetUp": false}').setupStatus()).defaultTabletTheme, AppTheme.rift);
+      final unknown = await replying(200, '{"isSetUp": true, "defaultTabletTheme": "pink"}').setupStatus();
+      expect(unknown.defaultTabletTheme, AppTheme.rift);
     });
   });
 

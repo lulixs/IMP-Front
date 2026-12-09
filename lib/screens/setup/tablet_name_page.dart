@@ -36,18 +36,18 @@ class _TabletNamePageState extends State<TabletNamePage> {
   Widget build(BuildContext context) {
     return SetupLayout(
       step: 2,
-      subtitle: 'Name this device.',
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const NoteBox('Register this device by giving it a name.'),
             const FieldLabel('Tablet name'),
             TextFormField(
               controller: _name,
               autofocus: true,
               inputFormatters: [LengthLimitingTextInputFormatter(maxTabletNameLength)],
-              decoration: const InputDecoration(hintText: 'e.g. Processing tablet'),
+              decoration: const InputDecoration(hintText: 'e.g. Processing Tablet'),
               validator: validateTabletName,
               onFieldSubmitted: (_) => _next(),
             ),

@@ -9,6 +9,7 @@ import 'package:imp_app/screens/accounts/accounts_screen.dart';
 import 'package:imp_app/session.dart';
 import 'package:imp_app/theme.dart';
 import 'package:imp_app/widgets/common.dart';
+import 'package:imp_app/widgets/press_fill.dart';
 
 import 'accounts_test_support.dart';
 import 'box_test_support.dart';
@@ -40,6 +41,13 @@ void main() {
   Finder wheel() => find.byType(CircularProgressIndicator);
   Finder barrier() => find.byWidgetPredicate((w) => w is ModalBarrier && w.color == AppColors.overlay);
 
+  // Deactivate and Reactivate ask a yes or no question first. This taps the button, then Yes.
+  Future<void> tapAndConfirm(WidgetTester tester, Finder button) async {
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(dialogButton('Yes'));
+  }
+
   Future<void> fillDialog(WidgetTester tester, {String? name, String? pin, String? confirm}) async {
     if (name != null) await tester.enterText(dialogField(0), name);
     if (pin != null) await tester.enterText(dialogField(1), pin);
@@ -67,17 +75,17 @@ void main() {
       for (final name in ['Dipper', 'Mabel', 'Stan', 'Soos', 'Wendy']) {
         expect(row(name), findsOneWidget, reason: name);
       }
-      expect(rowText('Soos', 'Deactivated · Last sign-in 09/25/26'), findsOneWidget);
-      expect(rowText('Wendy', 'Activated · Never signed in'), findsOneWidget);
+      expect(rowText('Soos', 'Deactivated'), findsOneWidget);
+      expect(rowText('Soos', 'Last sign-in 09/25/26'), findsOneWidget);
+      expect(rowText('Wendy', 'Activated'), findsOneWidget);
+      expect(rowText('Wendy', 'Never signed in'), findsOneWidget);
     });
 
-    testWidgets('asks for nothing else, since the settings cards are fixed text', (tester) async {
+    testWidgets('asks for nothing but the employees', (tester) async {
       final s = FakeAccountsServer();
       await show(tester, s, s.session());
 
       expect(s.requests.length, 1);
-      expect(inPage(find.text('180 days')), findsOneWidget);
-      expect(inPage(find.text('10 minutes')), findsOneWidget);
     });
 
     testWidgets('shows the loading bar until the answer comes, and no rows before it', (tester) async {
@@ -101,8 +109,9 @@ void main() {
       final s = FakeAccountsServer();
       await show(tester, s, s.session());
 
-      final text = tester.widget<Text>(find.descendant(of: find.widgetWithText(InkWell, 'Accounts'), matching: find.text('Accounts')));
-      expect(text.style!.color, Colors.white);
+      // The selected item is filled with navOn (its text color can't tell in Rift, where every item's text is cream)
+      final fill = find.ancestor(of: find.widgetWithText(PressFill, 'Accounts'), matching: find.byType(Material)).first;
+      expect(tester.widget<Material>(fill).color, AppColors.navOn);
     });
 
     testWidgets('an empty store shows the empty message', (tester) async {
@@ -185,7 +194,7 @@ void main() {
       await show(tester, s, s.session());
       s.onList = (_) async => errorReply(500, 'Something went wrong. Please try again later.');
 
-      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
       await tester.pumpAndSettle();
 
       expect(errorBox('Something went wrong. Please try again later.'), findsOneWidget);
@@ -210,7 +219,8 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
       expect(s.count('GET', '/api/employees'), 2);
       expect(row('Candy'), findsOneWidget);
-      expect(rowText('Candy', 'Activated · Never signed in'), findsOneWidget);
+      expect(rowText('Candy', 'Activated'), findsOneWidget);
+      expect(rowText('Candy', 'Never signed in'), findsOneWidget);
       expect(find.byType(AccountRow), findsNWidgets(6));
     });
 
@@ -358,7 +368,7 @@ void main() {
       final s = FakeAccountsServer();
       s.onDeactivate = (_) async => errorReply(409, 'Some conflict.');
       await show(tester, s, s.session());
-      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
       await tester.pumpAndSettle();
       expect(errorBox('Some conflict.'), findsOneWidget);
 
@@ -434,7 +444,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(s.count('PUT', '/api/employees/4'), 1);
-      expect(rowText('Soos R', 'Deactivated · Last sign-in 09/25/26'), findsOneWidget);
+      expect(rowText('Soos R', 'Deactivated'), findsOneWidget);
+      expect(rowText('Soos R', 'Last sign-in 09/25/26'), findsOneWidget);
     });
 
     testWidgets('a name taken by someone else keeps the popup open with the 409 sentence', (tester) async {
@@ -524,18 +535,48 @@ void main() {
   });
 
   group('Deactivate', () {
-    testWidgets('sends POST /api/employees/{id}/deactivate, reloads, and the row becomes Deactivated with Reactivate', (tester) async {
+    testWidgets('asks "Are you sure you want to deactivate Mabel?" with No and Yes, and nothing else', (tester) async {
       final s = FakeAccountsServer();
       await show(tester, s, s.session());
 
       await tester.tap(rowButton('Mabel', 'Deactivate'));
       await tester.pumpAndSettle();
 
+      expect(inDialog(find.text('Are you sure you want to deactivate Mabel?')), findsOneWidget);
+      expect(inDialog(find.widgetWithText(OutlinedButton, 'No')), findsOneWidget);
+      expect(dialogButton('Yes'), findsOneWidget);
+      expect(inDialog(find.byType(Text)), findsNWidgets(3), reason: 'the question and the two buttons, no message');
+      expect(s.sent('POST', '/api/employees/2/deactivate'), isEmpty, reason: 'nothing is sent before Yes');
+    });
+
+    testWidgets('No closes the question and changes nothing', (tester) async {
+      final s = FakeAccountsServer();
+      await show(tester, s, s.session());
+
+      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tester.pumpAndSettle();
+      await tester.tap(inDialog(find.widgetWithText(OutlinedButton, 'No')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Dialog), findsNothing);
+      expect(s.sent('POST', '/api/employees/2/deactivate'), isEmpty);
+      expect(s.count('GET', '/api/employees'), 1, reason: 'no reload');
+      expect(rowButton('Mabel', 'Deactivate'), findsOneWidget);
+    });
+
+    testWidgets('sends POST /api/employees/{id}/deactivate, reloads, and the row becomes Deactivated with Reactivate', (tester) async {
+      final s = FakeAccountsServer();
+      await show(tester, s, s.session());
+
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
+      await tester.pumpAndSettle();
+
       final posts = s.sent('POST', '/api/employees/2/deactivate');
       expect(posts.length, 1);
       expect(posts.single.body, isEmpty);
       expect(s.count('GET', '/api/employees'), 2);
-      expect(rowText('Mabel', 'Deactivated · Last sign-in 10/07/26'), findsOneWidget);
+      expect(rowText('Mabel', 'Deactivated'), findsOneWidget);
+      expect(rowText('Mabel', 'Last sign-in 10/07/26'), findsOneWidget);
       expect(rowButton('Mabel', 'Reactivate'), findsOneWidget);
       expect(rowButton('Mabel', 'Deactivate'), findsNothing);
       expect(find.byType(ErrorBox), findsNothing);
@@ -545,7 +586,7 @@ void main() {
       final s = FakeAccountsServer();
       await show(tester, s, s.session());
 
-      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
       await tester.pumpAndSettle();
 
       expect(rowButton('Stan', 'Deactivate'), findsOneWidget);
@@ -558,7 +599,9 @@ void main() {
       s.onDeactivate = (_) => pending.future;
       await show(tester, s, s.session());
 
-      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500)); // lets the question popup finish closing
       await tester.pump();
 
       expect(wheel(), findsOneWidget);
@@ -580,7 +623,7 @@ void main() {
       // Employee 2 is signed in here, so the page offers Deactivate on employee 1 and the server refuses it anyway
       await show(tester, s, s.session(employeeId: 2));
 
-      await tester.tap(rowButton('Dipper', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Dipper', 'Deactivate'));
       await tester.pumpAndSettle();
 
       expect(errorBox(ownAccountSentence), findsOneWidget);
@@ -607,7 +650,7 @@ void main() {
       };
       await show(tester, s, s.session());
 
-      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
       await tester.pumpAndSettle();
 
       expect(errorBox(noSuchEmployeeSentence), findsOneWidget);
@@ -620,7 +663,7 @@ void main() {
       s.onDeactivate = (_) async => errorReply(403, masterModeSentence);
       await show(tester, s, s.session());
 
-      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
       await tester.pumpAndSettle();
 
       expect(errorBox(masterModeSentence), findsOneWidget);
@@ -632,7 +675,7 @@ void main() {
       s.onDeactivate = (_) async => throw http.ClientException('no route');
       await show(tester, s, s.session());
 
-      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
       await tester.pumpAndSettle();
 
       expect(errorBox("Can't reach the server. Check the connection and try again."), findsOneWidget);
@@ -645,7 +688,7 @@ void main() {
       s.onDeactivate = (_) async => errorReply(401, "You've been signed out. Sign in again.", code: 'sessionEnded');
       await show(tester, s, s.session());
 
-      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ErrorBox), findsNothing);
@@ -661,12 +704,12 @@ void main() {
         return ok(s.employees.firstWhere((e) => e['id'] == 3));
       };
       await show(tester, s, s.session());
-      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
       await tester.pumpAndSettle();
       expect(errorBox('Some conflict.'), findsOneWidget);
 
       fail = false;
-      await tester.tap(rowButton('Stan', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Stan', 'Deactivate'));
       await tester.pumpAndSettle();
 
       expect(find.text('Some conflict.'), findsNothing);
@@ -675,18 +718,30 @@ void main() {
   });
 
   group('Reactivate', () {
-    testWidgets('sends POST /api/employees/{id}/reactivate, reloads, and the row becomes Activated with Deactivate', (tester) async {
+    testWidgets('asks "Are you sure you want to reactivate Soos?" first', (tester) async {
       final s = FakeAccountsServer();
       await show(tester, s, s.session());
 
       await tester.tap(rowButton('Soos', 'Reactivate'));
       await tester.pumpAndSettle();
 
+      expect(inDialog(find.text('Are you sure you want to reactivate Soos?')), findsOneWidget);
+      expect(s.sent('POST', '/api/employees/4/reactivate'), isEmpty);
+    });
+
+    testWidgets('sends POST /api/employees/{id}/reactivate, reloads, and the row becomes Activated with Deactivate', (tester) async {
+      final s = FakeAccountsServer();
+      await show(tester, s, s.session());
+
+      await tapAndConfirm(tester, rowButton('Soos', 'Reactivate'));
+      await tester.pumpAndSettle();
+
       final posts = s.sent('POST', '/api/employees/4/reactivate');
       expect(posts.length, 1);
       expect(posts.single.body, isEmpty);
       expect(s.count('GET', '/api/employees'), 2);
-      expect(rowText('Soos', 'Activated · Last sign-in 09/25/26'), findsOneWidget);
+      expect(rowText('Soos', 'Activated'), findsOneWidget);
+      expect(rowText('Soos', 'Last sign-in 09/25/26'), findsOneWidget);
       expect(rowButton('Soos', 'Deactivate'), findsOneWidget);
       expect(rowButton('Soos', 'Reactivate'), findsNothing);
     });
@@ -697,7 +752,7 @@ void main() {
       s.onReactivate = (_) => pending.future;
       await show(tester, s, s.session());
 
-      await tester.tap(rowButton('Soos', 'Reactivate'));
+      await tapAndConfirm(tester, rowButton('Soos', 'Reactivate'));
       await tester.pump();
       expect(wheel(), findsOneWidget);
 
@@ -711,7 +766,7 @@ void main() {
       s.onReactivate = (_) async => errorReply(404, noSuchEmployeeSentence);
       await show(tester, s, s.session());
 
-      await tester.tap(rowButton('Soos', 'Reactivate'));
+      await tapAndConfirm(tester, rowButton('Soos', 'Reactivate'));
       await tester.pumpAndSettle();
 
       expect(errorBox(noSuchEmployeeSentence), findsOneWidget);
@@ -723,7 +778,7 @@ void main() {
       s.onReactivate = (_) async => errorReply(403, masterModeSentence);
       await show(tester, s, s.session());
 
-      await tester.tap(rowButton('Soos', 'Reactivate'));
+      await tapAndConfirm(tester, rowButton('Soos', 'Reactivate'));
       await tester.pumpAndSettle();
 
       expect(errorBox(masterModeSentence), findsOneWidget);
@@ -734,12 +789,13 @@ void main() {
       final s = FakeAccountsServer();
       await show(tester, s, s.session());
 
-      await tester.tap(rowButton('Mabel', 'Deactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Deactivate'));
       await tester.pumpAndSettle();
-      await tester.tap(rowButton('Mabel', 'Reactivate'));
+      await tapAndConfirm(tester, rowButton('Mabel', 'Reactivate'));
       await tester.pumpAndSettle();
 
-      expect(rowText('Mabel', 'Activated · Last sign-in 10/07/26'), findsOneWidget);
+      expect(rowText('Mabel', 'Activated'), findsOneWidget);
+      expect(rowText('Mabel', 'Last sign-in 10/07/26'), findsOneWidget);
       expect(rowButton('Mabel', 'Deactivate'), findsOneWidget);
     });
   });

@@ -45,7 +45,7 @@ class AuditEntry {
       'BUILDING' => 'Building $targetLabel',
       'CATEGORY' => 'Category $targetLabel',
       'EMPLOYEE' => 'Employee $targetLabel',
-      'MASTER' => 'Master account',
+      'MASTER' => 'Master Account',
       // A type the app doesn't know yet: its name in words, then the label, like "Shelf A3"
       _ => '${_words(targetType)} $targetLabel'.trim(),
     };

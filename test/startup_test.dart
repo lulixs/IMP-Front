@@ -7,6 +7,7 @@ import 'package:imp_app/api/api_client.dart';
 import 'package:imp_app/api/api_exception.dart';
 import 'package:imp_app/api/auth_api.dart';
 import 'package:imp_app/api/token_store.dart';
+import 'package:imp_app/appearance.dart';
 import 'package:imp_app/main.dart';
 import 'package:imp_app/screens/dashboard/dashboard_page.dart';
 import 'package:imp_app/screens/login/employee_login_page.dart';
@@ -14,6 +15,7 @@ import 'package:imp_app/screens/login/master_login_page.dart';
 import 'package:imp_app/screens/setup/confirmation_page.dart';
 import 'package:imp_app/screens/setup/first_setup_flow.dart';
 import 'package:imp_app/startup.dart';
+import 'package:imp_app/theme.dart';
 
 // Start-up routing (lib/startup.dart) and the screens the four sign-in error codes open (lib/main.dart).
 void main() {
@@ -54,6 +56,32 @@ void main() {
       final client = server({'/api/setup/status': () => ok('{"isSetUp": $isSetUp}')});
       return decideStart(TokenStore(), AuthApi(ApiClient(client: client)));
     }
+
+    test('A new tablet uses the store\'s default tablet theme from the server, and keeps it', () async {
+      addTearDown(() {
+        appearance.reset();
+        appearance.useDefaultTabletTheme(AppTheme.rift);
+      });
+      FlutterSecureStorage.setMockInitialValues({});
+      final client = server({'/api/setup/status': () => ok('{"isSetUp": true, "defaultTabletTheme": "core"}')});
+
+      expect(await decideStart(TokenStore(), AuthApi(ApiClient(client: client))), Start.tabletSetup);
+      expect(appearance.defaultTabletTheme, AppTheme.core);
+      expect(AppColors.page, AppPalette.coreDark.page);
+      expect(await storage.readDefaultTabletTheme(), 'core');
+    });
+
+    test('A set-up tablet starts in the default tablet theme it kept, without asking the server', () async {
+      addTearDown(() {
+        appearance.reset();
+        appearance.useDefaultTabletTheme(AppTheme.rift);
+      });
+
+      expect(await decide({'deviceToken': 'device-abc', 'defaultTabletTheme': 'nord'}), Start.employeeSignIn);
+      expect(appearance.defaultTabletTheme, AppTheme.nord);
+      expect(AppColors.page, AppPalette.nordDark.page);
+      expect(requests, isEmpty);
+    });
 
     test('No tokens and the store is not set up: first-time setup', () async {
       expect(await decide({}), Start.firstSetup);
@@ -276,7 +304,8 @@ void main() {
         '/api/dashboard': () => errorCode('sessionEnded'),
         '/api/master-mode': () => errorCode('sessionEnded'),
         '/api/employees/active': () => errorCode('deviceNotSetUp'),
-        '/api/setup/status': () => ok('{"isSetUp": false}'),
+        // What the real server sends for an empty store
+        '/api/setup/status': () => ok('{"isSetUp": false, "defaultTabletTheme": "rift"}'),
       });
     }
 
@@ -314,6 +343,22 @@ void main() {
 
       expect(find.byType(FirstSetupFlow), findsOneWidget);
       expect(await storage.readDeviceToken(), isNull);
+    });
+
+    testWidgets('A tablet that kept another default tablet theme does first-time setup in Rift', (tester) async {
+      addTearDown(() {
+        appearance.reset();
+        appearance.useDefaultTabletTheme(AppTheme.rift);
+      });
+      FlutterSecureStorage.setMockInitialValues({'deviceToken': 'device-abc', 'defaultTabletTheme': 'nord'});
+      await tester.pumpWidget(ImpApp(client: wipedServer()));
+      await tester.pumpAndSettle();
+
+      // The empty store has no settings, so the server says Rift, and the tablet forgets Nord
+      expect(find.byType(FirstSetupFlow), findsOneWidget);
+      expect(appearance.defaultTabletTheme, AppTheme.rift);
+      expect(AppColors.page, AppPalette.signedOut.page);
+      expect(await storage.readDefaultTabletTheme(), 'rift');
     });
   });
 

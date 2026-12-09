@@ -55,17 +55,7 @@ class AuditLogList extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Audit Log', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          Text(
-            'Master only. Every change, read only.',
-            style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2),
-          ),
-        ],
-      ),
+      child: const Text('Audit Log', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
     );
   }
 
@@ -150,7 +140,8 @@ class AuditLogList extends StatelessWidget {
     );
   }
 
-  /// Under the last row: a wheel while the next page loads, an error with Try again, or the closing note
+  /// Under the last row: a wheel while the next page loads, an error with Try again, or "No entries yet." for an empty
+  /// log
   Widget _footer(bool empty) {
     if (error != null) {
       return Padding(padding: const EdgeInsets.only(top: 12), child: Column(children: _errorWithRetry()));
@@ -158,12 +149,10 @@ class AuditLogList extends StatelessWidget {
     if (hasMore) {
       return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
     }
+    if (!empty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 16),
-      child: Text(
-        empty ? 'No entries yet.' : 'Entries cannot be edited or deleted.',
-        style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2),
-      ),
+      child: Text('No entries yet.', style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2)),
     );
   }
 

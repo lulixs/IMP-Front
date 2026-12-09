@@ -51,16 +51,12 @@ class _FirstEmployeePageState extends State<FirstEmployeePage> {
 
     return SetupLayout(
       step: 3,
-      subtitle: 'Create an employee.',
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            NoteBox(
-              'Create an employee-specific account to complete setup. '
-              'Employees will log in with a personal PIN to manage IMP.'
-            ),
+            const NoteBox('Create a store employee. Employees sign in with a personal 6-digit PIN.'),
             const FieldLabel('Employee name'),
             TextFormField(
               controller: _name,

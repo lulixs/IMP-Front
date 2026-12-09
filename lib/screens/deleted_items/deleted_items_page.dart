@@ -63,17 +63,7 @@ class DeletedItemsPage extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Deleted Items', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          Text(
-            'Master only. Restore deleted boxes.',
-            style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2),
-          ),
-        ],
-      ),
+      child: const Text('Deleted Items', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
     );
   }
 
@@ -84,8 +74,7 @@ class DeletedItemsPage extends StatelessWidget {
       children: [
         NoteBox(
           masterMode
-              ? 'Only deleted boxes appear here. Restoring a box puts it back in search, the dashboard, and alerts, '
-                  'racked or unracked as it was. Categories and buildings are deleted permanently from their own pages.'
+              ? 'Items cannot be permanently deleted yet.'
               : 'Turn on Master mode to see and restore deleted boxes.',
         ),
         if (!masterMode)
@@ -155,7 +144,7 @@ class _DeletedBoxCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${box.building.name} · Shelf ${box.shelfLetter}, Level ${box.shelfLevel}',
+                  '${box.building.name} · ${box.shelfLetter}-${box.shelfLevel}',
                   style: TextStyle(fontSize: 14, color: AppColors.ink2),
                 ),
                 if (deletedAt != null) ...[

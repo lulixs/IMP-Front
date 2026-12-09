@@ -101,16 +101,24 @@ void main() {
     expect(find.text('store@example.org'), findsOneWidget);
   });
 
-  testWidgets('Every step counts out of 4', (tester) async {
+  testWidgets('Every step is titled Set up RIFT and marks its own name in the step list', (tester) async {
+    // The step shown in bold is the current one
+    List<String> bold() => [
+      for (final label in ['1. Master', '2. Device', '3. Employee', '4. Confirm'])
+        if (tester.widget<Text>(find.text(label)).style!.fontWeight == FontWeight.w700) label,
+    ];
     await showFlow(tester, (_) async => null);
 
-    expect(find.textContaining('step 1 of 4.'), findsOneWidget);
+    expect(find.text('Set up RIFT'), findsOneWidget);
+    expect(find.textContaining('First-time setup'), findsNothing);
+    expect(find.text('Welcome to RIFT. Please create a Master Account to manage your store.'), findsOneWidget);
+    expect(bold(), ['1. Master']);
     await fillMasterAccount(tester);
-    expect(find.textContaining('step 2 of 4.'), findsOneWidget);
+    expect(bold(), ['2. Device']);
+    expect(find.text('Register this device by giving it a name.'), findsOneWidget);
     await fillTabletName(tester);
-    expect(find.textContaining('step 3 of 4.'), findsOneWidget);
+    expect(bold(), ['3. Employee']);
     await fillFirstEmployee(tester);
-    expect(find.textContaining('step 4 of 4.'), findsOneWidget);
-    expect(find.text('4. Confirmation'), findsOneWidget);
+    expect(bold(), ['4. Confirm']);
   });
 }

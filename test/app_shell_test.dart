@@ -90,10 +90,11 @@ void main() {
     await showPage(tester);
 
     expect(find.text('Page: dashboard'), findsOneWidget);
-    for (final label in ['Dashboard', 'Boxes', 'Categories', 'MASTER ONLY', 'Accounts', 'Audit Log']) {
+    const labels = ['Dashboard', 'Boxes', 'Categories', 'MASTER PAGES', 'Accounts', 'Audit Log', 'Store Settings'];
+    for (final label in labels) {
       expect(find.text(label), findsOneWidget);
     }
-    expect(locks, findsNWidgets(5), reason: 'Master mode starts off, so the Master-only items are locked');
+    expect(locks, findsNWidgets(6), reason: 'Master mode starts off, so the Master-only items are locked');
     for (final label in ['Scan', 'Search', 'Alerts']) {
       expect(find.text(label), findsOneWidget);
     }
@@ -131,7 +132,7 @@ void main() {
     expect(find.text('Turn on Master mode?'), findsNothing);
     expect(session.masterMode, isFalse);
     expect(find.text('Master off'), findsOneWidget);
-    expect(locks, findsNWidgets(5));
+    expect(locks, findsNWidgets(6));
   });
 
   testWidgets('After the popup, the Master sign-in screen opens', (tester) async {
@@ -156,7 +157,7 @@ void main() {
     expect(find.byType(MasterLoginPage), findsNothing);
     expect(session.masterMode, isFalse);
     expect(find.text('Master off'), findsOneWidget);
-    expect(locks, findsNWidgets(5));
+    expect(locks, findsNWidgets(6));
   });
 
   testWidgets('A wrong Master password shows the error and keeps Master mode off', (tester) async {
@@ -187,7 +188,7 @@ void main() {
     expect(find.byType(MasterLoginPage), findsNothing, reason: 'turning it off just logs out of Master mode');
     expect(session.masterMode, isFalse);
     expect(find.text('Master off'), findsOneWidget);
-    expect(locks, findsNWidgets(5));
+    expect(locks, findsNWidgets(6));
   });
 
   testWidgets('Cancel on the turn-off popup keeps Master mode on', (tester) async {
@@ -205,7 +206,7 @@ void main() {
   testWidgets('Tapping a locked Master-only item opens the same popup', (tester) async {
     final session = await showPage(tester);
 
-    for (final label in ['Accounts', 'Buildings', 'Devices', 'Deleted Items', 'Audit Log']) {
+    for (final label in ['Accounts', 'Buildings', 'Devices', 'Deleted Items', 'Audit Log', 'Store Settings']) {
       await tap(tester, find.text(label));
       expect(find.text('Turn on Master mode?'), findsOneWidget, reason: label);
       await tap(tester, find.text('Cancel'));

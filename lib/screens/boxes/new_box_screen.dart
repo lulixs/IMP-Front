@@ -16,7 +16,7 @@ import 'new_box_page.dart';
 /// closes with the new box's number as its result, and whoever opened it (BoxesScreen) opens the box with openBox.
 /// Save and print label calls [onPrint] with the new box first. Cancel and Back close it with no result.
 ///
-/// "+ New category" opens the same popup as the Categories page. The new category joins the page's dropdown and is
+/// Create Category in the category dropdown opens the same popup as the Categories page. The new category joins the page's dropdown and is
 /// chosen, and [onCategoryAdded] hands it to whoever opened this screen so their own lists include it too.
 ///
 /// If the server says no (a date in the future, a category deleted while the form was open), the page shows the
@@ -30,7 +30,7 @@ class NewBoxScreen extends StatefulWidget {
   /// BoxesScreen, which opens this screen, prints the label with printBoxLabel.
   final void Function(Box box) onPrint;
 
-  /// Called with each category added from the "+ New category" link, even if the form is cancelled afterwards,
+  /// Called with each category added with Create Category, even if the form is cancelled afterwards,
   /// since the category exists on the server either way.
   final void Function(Category category)? onCategoryAdded;
 

@@ -1,23 +1,33 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'rift_logo.dart';
 
-/// The IMP logo square at the top of the setup and sign-in screens.
+/// The Rift logo with its name (RIFT over the portal) at the top of the setup and sign-in screens. Those screens
+/// use the dark signed-out colors, so the logo's cream letters show where they rise above the portal.
 class Logo extends StatelessWidget {
-  const Logo({super.key});
+  /// The widest the logo gets, on a screen with room for it.
+  final double width;
 
+  /// The most of the screen's height the logo may take. On the tablet turned sideways the screen is short, so the
+  /// logo stays at its old size there (220 wide on sign-in, 400 on setup) instead of pushing the form under it (the
+  /// PIN keypad, a setup step) further down.
+  final double heightShare;
+
+  const Logo({super.key, this.width = 320, this.heightShare = 0.14});
+
+  // The logo is about half as tall as it is wide (the template is 1664 by 843)
+  static const _heightPerWidth = 843 / 1664;
+
+  // Never wider than the screen allows, nor taller than its share of the height
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 68,
-      height: 68,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.ink, width: 3),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: const Text('IMP', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+    final byHeight = MediaQuery.sizeOf(context).height * heightShare / _heightPerWidth;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final fits = [width, box.maxWidth, byHeight].reduce((a, b) => a < b ? a : b);
+        return RiftLogo(width: fits, withName: true);
+      },
     );
   }
 }
@@ -101,7 +111,7 @@ class ErrorBox extends StatelessWidget {
   }
 }
 
-/// Black pill button, like "Next" on the setup screens. Full width unless [expand] is false.
+/// Filled pill button in the accent color, like "Next" on the setup screens. Full width unless [expand] is false.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -116,9 +126,9 @@ class PrimaryButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.ink,
-          foregroundColor: AppColors.onInk,
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          backgroundColor: AppColors.accent,
+          foregroundColor: AppColors.onAccent,
+          textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700),
         ),
         child: Text(label),
       ),
@@ -144,7 +154,7 @@ class SecondaryButton extends StatelessWidget {
           backgroundColor: AppColors.card,
           foregroundColor: AppColors.ink,
           side: BorderSide(color: AppColors.ink, width: 1.5),
-          textStyle: const TextStyle(fontSize: 15),
+          textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15),
         ),
         child: Text(label),
       ),
@@ -152,7 +162,7 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
-/// Gray circle with the first letter of a name, shown next to an employee's name.
+/// Circle with the first letter of a name, shown next to an employee's name.
 class Avatar extends StatelessWidget {
   final String name;
   final double size;
@@ -177,15 +187,17 @@ class Avatar extends StatelessWidget {
   }
 }
 
-/// Popup that asks the user to confirm something, with Cancel and a black confirm button.
+/// Popup that asks the user to confirm something, with Cancel (or [cancelLabel]) and a filled confirm button.
 /// Matches the popups in the wireframes: dark 2px border, rounded corners, dimmed screen behind.
 /// Returns true only if the confirm button was tapped. Cancel, tapping outside, and the
 /// back button all return false.
 Future<bool> showConfirmPopup(
   BuildContext context, {
   required String title,
-  required String message,
+  // Left out for a plain yes or no question, where the title says it all
+  String? message,
   required String confirmLabel,
+  String cancelLabel = 'Cancel',
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -206,8 +218,10 @@ Future<bool> showConfirmPopup(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 14),
-              Text(message, style: const TextStyle(fontSize: 14, height: 1.5)),
+              if (message != null) ...[
+                const SizedBox(height: 14),
+                Text(message, style: const TextStyle(fontSize: 14, height: 1.5)),
+              ],
               const SizedBox(height: 18),
               // Wrap instead of Row: with a long label or large system text, the buttons go onto two lines
               // instead of overflowing the popup.
@@ -216,7 +230,7 @@ Future<bool> showConfirmPopup(
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  SecondaryButton('Cancel', expand: false, onPressed: () => Navigator.of(context).pop(false)),
+                  SecondaryButton(cancelLabel, expand: false, onPressed: () => Navigator.of(context).pop(false)),
                   PrimaryButton(confirmLabel, expand: false, onPressed: () => Navigator.of(context).pop(true)),
                 ],
               ),

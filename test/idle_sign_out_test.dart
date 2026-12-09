@@ -137,6 +137,7 @@ void main() {
               'idleTimeoutMinutes': idleMinutes,
               'sessionTokenHours': 12,
               'deviceTokenDays': 90,
+              'defaultTabletTheme': 'rift',
             }),
           'GET /api/preferences' => json({'theme': 'core', 'boxNumberFormat': 'short'}),
           'GET /api/employees/active' => json({

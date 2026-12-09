@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'api/api_exception.dart';
 import 'api/auth_api.dart';
 import 'api/token_store.dart';
+import 'appearance.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 
@@ -16,13 +17,17 @@ final routeObserver = RouteObserver<ModalRoute<void>>();
 
 enum Start { firstSetup, tabletSetup, employeeSignIn, dashboard }
 
-// Picks the start screen from what the tablet has saved
+// Picks the start screen from what the tablet has saved. Also puts the screen in the store's default tablet theme as
+// the tablet last heard it. A new tablet hears it here, and a set-up one at every sign-in (GET /api/settings)
 Future<Start> decideStart(TokenStore tokens, AuthApi auth) async {
+  appearance.useDefaultTabletTheme(AppTheme.fromName(await tokens.readDefaultTabletTheme()));
   final device = await tokens.readDeviceToken();
 
   // new tablet: the server knows whether another tablet already set up the store
   if (device == null) {
-    if (await auth.isSetUp()) {
+    final status = await auth.setupStatus();
+    await rememberDefaultTabletTheme(status.defaultTabletTheme, tokens: tokens);
+    if (status.isSetUp) {
       return Start.tabletSetup;
     } else {
       return Start.firstSetup;
@@ -84,14 +89,23 @@ class _StartPageState extends State<StartPage> {
   @override
   Widget build(BuildContext context) {
     final error = _error;
+    // In the dark signed-out colors, like the setup and sign-in screens that come next, with the problem in a
+    // card as their forms are.
     return Scaffold(
+      backgroundColor: AppColors.page,
       body: Center(
         child: error == null
             ? const CircularProgressIndicator()
             : Padding(
                 padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    border: Border.all(color: AppColors.line),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

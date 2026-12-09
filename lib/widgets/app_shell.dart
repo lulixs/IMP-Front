@@ -14,14 +14,29 @@ import '../screens/dashboard/dashboard_page.dart';
 import '../screens/deleted_items/deleted_items_screen.dart';
 import '../screens/login/master_login_page.dart';
 import '../screens/scanner/scanner_page.dart';
-import '../screens/settings/settings_page.dart';
+import '../screens/settings/preferences_page.dart';
+import '../screens/settings/store_settings_page.dart';
 import '../session.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'press_fill.dart';
+import 'rift_logo.dart';
 
-/// Every page the sidebar can open. Settings has no item in the list: the name card at the bottom opens it. Alerts has
-/// none either: the bottom bar's Alerts button opens it.
-enum Section { dashboard, boxes, categories, accounts, buildings, devices, deleted, audit, settings, alerts }
+/// Every page the sidebar can open. Preferences has no item in the list: the name card at the bottom opens it. Alerts
+/// has none either: the bottom bar's Alerts button opens it.
+enum Section {
+  dashboard,
+  boxes,
+  categories,
+  accounts,
+  buildings,
+  devices,
+  deleted,
+  audit,
+  storeSettings,
+  preferences,
+  alerts,
+}
 
 const _mainItems = [
   (Section.dashboard, 'Dashboard', Icons.grid_view_outlined),
@@ -35,6 +50,7 @@ const _masterItems = [
   (Section.devices, 'Devices', Icons.tablet_android_outlined),
   (Section.deleted, 'Deleted Items', Icons.delete_outline),
   (Section.audit, 'Audit Log', Icons.description_outlined),
+  (Section.storeSettings, 'Store Settings', Icons.settings_outlined),
 ];
 
 /// The frame around the main pages: sidebar on the left, the page in the middle,
@@ -43,9 +59,10 @@ const _masterItems = [
 ///
 /// The card at the bottom of the sidebar shows who is signed in. Its Master tag turns
 /// Master mode on after a popup and a Master sign-in, or off after just the popup, tapping the name opens
-/// Settings, and Switch user goes back to the PIN screen. While Master mode is off, tapping a locked
-/// Master-only item opens the same popup. Scan opens the QR scanner. Dashboard, Boxes, Categories, Accounts, Buildings
-/// and Deleted Items in the sidebar open their pages, and Search opens Boxes with the search field ready to type in.
+/// Preferences, and Switch user goes back to the PIN screen. While Master mode is off, tapping a locked
+/// Master-only item opens the same popup. Scan opens the QR scanner. Dashboard, Boxes, Categories, Accounts, Buildings,
+/// Deleted Items, Audit Log, and Store Settings in the sidebar open their pages, and Search opens Boxes with the search
+/// field ready to type in.
 /// Alerts opens the Alerts page, with a badge counting the boxes stored too long (the Session's alertCount, set when
 /// the dashboard or the Alerts page loads). The other sidebar items don't do anything yet.
 class AppShell extends StatelessWidget {
@@ -88,22 +105,24 @@ class AppShell extends StatelessWidget {
 
     if (narrow) {
       return Scaffold(
-        backgroundColor: AppColors.card,
+        backgroundColor: AppColors.page,
         appBar: AppBar(
-          backgroundColor: AppColors.panel,
+          backgroundColor: AppColors.sidebar,
+          foregroundColor: AppColors.sidebarInk,
           title: const Text('IMP', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
-        drawer: Drawer(backgroundColor: AppColors.panel, width: 220, child: SafeArea(child: sidebar)),
+        drawer: Drawer(backgroundColor: AppColors.sidebar, width: 220, child: SafeArea(child: sidebar)),
         body: main,
       );
     }
     return Scaffold(
-      backgroundColor: AppColors.card,
+      backgroundColor: AppColors.page,
       body: SafeArea(
         child: Row(
           children: [
-            SizedBox(width: 190, child: sidebar),
-            Container(width: 2, color: AppColors.barBorder),
+            // 198 wide like the style page (174 for the items, plus 12 on each side). The sidebar's darker color
+            // sets it apart, so there is no line.
+            SizedBox(width: 198, child: sidebar),
             Expanded(child: main),
           ],
         ),
@@ -114,7 +133,7 @@ class AppShell extends StatelessWidget {
 
 /// Opens a sidebar page in place of the current one, so Back from a box goes to the list and the stack
 /// doesn't grow every time the employee switches pages. Dashboard, Boxes, Accounts, Buildings, Categories, Deleted
-/// Items, Audit Log, Settings, and Alerts exist so far.
+/// Items, Audit Log, Store Settings, Preferences, and Alerts exist so far.
 /// [focusSearch] puts the cursor in the Boxes search field (the Search button).
 void _showSection(BuildContext context, Session session, Section section, {bool focusSearch = false}) {
   final api = ApiScope.of(context);
@@ -127,7 +146,8 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
     Section.buildings => BuildingsScreen(api: api, session: session),
     Section.deleted => DeletedItemsScreen(api: api, session: session),
     Section.audit => AuditLogScreen(api: api, session: session),
-    Section.settings => SettingsPage(api: api, session: session),
+    Section.storeSettings => StoreSettingsPage(api: api, session: session),
+    Section.preferences => PreferencesPage(api: api, session: session),
     Section.alerts => AlertsScreen(api: api, session: session),
     _ => throw ArgumentError('No page for $section yet'),
   };
@@ -135,6 +155,41 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
   // the route that gets replaced and the old page would stay underneath.
   if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) navigator.pop();
   navigator.pushReplacement(MaterialPageRoute<void>(builder: (_) => page));
+}
+
+/// Asks to turn Master mode on, then opens the Master sign-in (D-094), the same as the Master tag and the locked
+/// sidebar items. Completes with true once Master mode is on, and false if the popup or the sign-in was cancelled.
+///
+/// Session turns Master mode on once the server accepts the sign-in, and the screen closes itself. A refused sign-in
+/// shows the server's sentence there. The screen is dark like the other sign-in screens, in the employee's own theme
+/// (D-243).
+Future<bool> askToTurnOnMasterMode(BuildContext context, Session session) async {
+  if (session.masterMode) return true;
+  final confirmed = await showConfirmPopup(
+    context,
+    title: 'Turn on Master mode?',
+    message: 'Master mode unlocks Accounts, Buildings, Devices, Deleted Items, the Audit Log, and Store Settings on '
+        'this tablet. '
+        'You will sign in with the Master Account next.',
+    confirmLabel: 'Turn on',
+  );
+  if (!confirmed || !context.mounted) return false;
+
+  appearance.useDark();
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (pageContext) => MasterLoginPage(
+        mode: MasterLoginMode.masterToggle,
+        onSignIn: (email, password, _) async {
+          final error = await session.turnOnMasterMode(email, password);
+          if (error == null && pageContext.mounted) Navigator.of(pageContext).pop();
+          return error;
+        },
+      ),
+    ),
+  );
+  appearance.endDark();
+  return session.masterMode;
 }
 
 class _Sidebar extends StatelessWidget {
@@ -149,19 +204,21 @@ class _Sidebar extends StatelessWidget {
   }
 
   Widget _build(BuildContext context, Widget? _) {
+    // No padding at the sides, so the items reach both edges of the sidebar. The name card keeps a margin.
     return Container(
-      color: AppColors.panel,
-      padding: const EdgeInsets.fromLTRB(10, 18, 10, 10),
+      color: AppColors.sidebar,
+      padding: const EdgeInsets.only(top: 20),
       child: Column(
         children: [
           Expanded(child: _navList(context)),
-          const SizedBox(height: 8),
-          _UserCard(
-            session: session,
-            settingsOpen: active == Section.settings,
-            onMasterTag: () => _toggleMasterMode(context),
-            onSettings: () => _openSettings(context),
-            onSwitchUser: () => _switchUser(context),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: _UserCard(
+              session: session,
+              onMasterTag: () => _toggleMasterMode(context),
+              onPreferences: () => _openPreferences(context),
+              onSwitchUser: () => _switchUser(context),
+            ),
           ),
         ],
       ),
@@ -172,32 +229,42 @@ class _Sidebar extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        const Center(child: Logo()),
+        // The Rift logo in the theme's colors, 140 wide like the style page
+        const Center(child: RiftLogo(width: 140)),
         const SizedBox(height: 18),
-        for (final item in _mainItems) _NavItem(item.$2, item.$3, active: active == item.$1, onTap: _tapFor(context, item.$1)),
+        for (final (i, item) in _mainItems.indexed)
+          _NavItem(item.$2, item.$3, first: i == 0, active: active == item.$1, onTap: _tapFor(context, item.$1)),
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 16, 4, 7),
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 10),
           child: Text(
-            'MASTER ONLY',
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: AppColors.ink2),
+            'MASTER PAGES',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.2,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.44,
+              color: AppColors.sidebarMuted,
+            ),
           ),
         ),
-        // Locked while Master mode is off. Tapping a locked one offers to turn Master mode on (D-094).
-        for (final item in _masterItems)
+        // Locked while Master mode is off. Tapping a locked one offers to turn Master mode on (D-094), and opens
+        // its page once Master mode is on.
+        for (final (i, item) in _masterItems.indexed)
           _NavItem(
             item.$2,
             item.$3,
+            first: i == 0,
             active: active == item.$1,
             locked: !session.masterMode,
-            onTap: session.masterMode ? _tapFor(context, item.$1) : () => _toggleMasterMode(context),
+            onTap: session.masterMode ? _tapFor(context, item.$1) : () => _unlockAndOpen(context, item.$1),
           ),
       ],
     );
   }
 
-  /// What tapping an item does. Dashboard, Boxes, Categories, Accounts, Buildings, Deleted Items, and Audit Log
-  /// (the last four Master mode only) open their pages, and the current page's item just closes the drawer. The
-  /// other items aren't built yet.
+  /// What tapping an item does. Dashboard, Boxes, Categories, Accounts, Buildings, Deleted Items, Audit Log, and Store
+  /// Settings (the last five Master mode only) open their pages, and the current page's item just closes the drawer.
+  /// The other items aren't built yet.
   VoidCallback? _tapFor(BuildContext context, Section section) {
     const built = {
       Section.dashboard,
@@ -207,6 +274,7 @@ class _Sidebar extends StatelessWidget {
       Section.buildings,
       Section.deleted,
       Section.audit,
+      Section.storeSettings,
     };
     if (!built.contains(section)) return null;
     return () {
@@ -218,52 +286,40 @@ class _Sidebar extends StatelessWidget {
     };
   }
 
+  /// Turns Master mode on for a locked Master-only item, then opens its page, so the employee doesn't have to tap
+  /// it again. Items that aren't built yet (Devices) just unlock.
+  Future<void> _unlockAndOpen(BuildContext context, Section section) async {
+    await _toggleMasterMode(context);
+    if (session.masterMode && context.mounted) _tapFor(context, section)?.call();
+  }
+
   /// Asks first, then turns Master mode the other way, through the server. Turning it on also needs the
   /// Master account to sign in (D-094), and only happens once the server accepts it. Turning it off ends
   /// as soon as the popup is confirmed and the server agrees. Cancel at any step leaves it as it was.
   Future<void> _toggleMasterMode(BuildContext context) async {
-    final turnOn = !session.masterMode;
-    final confirmed = await showConfirmPopup(
-      context,
-      title: turnOn ? 'Turn on Master mode?' : 'Turn off Master mode?',
-      message: turnOn
-          ? 'Master mode unlocks Accounts, Buildings, Devices, Deleted Items, and the Audit Log on this tablet. '
-              'You will sign in with the Master account next.'
-          : 'Master-only pages lock again on this tablet.',
-      confirmLabel: turnOn ? 'Turn on' : 'Turn off',
-    );
-    if (!confirmed) return;
-    if (!turnOn) {
-      try {
-        await session.turnOffMasterMode();
-      } on ApiException catch (e) {
-        // Master mode stays on, and the bar at the bottom says why.
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-      }
+    if (!session.masterMode) {
+      await askToTurnOnMasterMode(context, session);
       return;
     }
-    if (!context.mounted) return;
-
-    // Session turns Master mode on once the server accepts the sign-in, and the screen closes itself.
-    // A refused sign-in shows the server's sentence there. Cancel or the back button leave it off.
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (pageContext) => MasterLoginPage(
-          mode: MasterLoginMode.masterToggle,
-          onSignIn: (email, password, _) async {
-            final error = await session.turnOnMasterMode(email, password);
-            if (error == null && pageContext.mounted) Navigator.of(pageContext).pop();
-            return error;
-          },
-        ),
-      ),
+    final confirmed = await showConfirmPopup(
+      context,
+      title: 'Turn off Master mode?',
+      message: 'Master-only pages lock again on this tablet.',
+      confirmLabel: 'Turn off',
     );
+    if (!confirmed) return;
+    try {
+      await session.turnOffMasterMode();
+    } on ApiException catch (e) {
+      // Master mode stays on, and the bar at the bottom says why.
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
-  /// Opens Settings, or just closes the drawer if Settings is already open.
-  void _openSettings(BuildContext context) {
-    if (active != Section.settings) {
-      _showSection(context, session, Section.settings);
+  /// Opens Preferences, or just closes the drawer if Preferences is already open.
+  void _openPreferences(BuildContext context) {
+    if (active != Section.preferences) {
+      _showSection(context, session, Section.preferences);
     } else if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
       Navigator.of(context).pop();
     }
@@ -290,47 +346,42 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
-/// The card at the bottom of the sidebar: the Master tag, then the signed-in employee, which opens Settings, and
+/// The card at the bottom of the sidebar: the Master tag, then the signed-in employee, which opens Preferences, and
 /// Switch user.
 class _UserCard extends StatelessWidget {
   final Session session;
-
-  /// Outlines the name while Settings is the open page.
-  final bool settingsOpen;
   final VoidCallback onMasterTag;
-  final VoidCallback onSettings;
+  final VoidCallback onPreferences;
   final VoidCallback onSwitchUser;
   const _UserCard({
     required this.session,
-    required this.settingsOpen,
     required this.onMasterTag,
-    required this.onSettings,
+    required this.onPreferences,
     required this.onSwitchUser,
   });
 
   @override
   Widget build(BuildContext context) {
     final on = session.masterMode;
-    final tagColor = on ? AppColors.onInk : AppColors.ink;
+    final tagColor = on ? AppColors.onNavOn : AppColors.sidebarInk;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(10),
+        color: AppColors.userCard,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         children: [
-          // Black when Master mode is on, white when it is off.
+          // Filled like the selected sidebar item when Master mode is on, outlined when it is off.
           Material(
-            color: on ? AppColors.ink : AppColors.card,
-            shape: StadiumBorder(side: BorderSide(color: AppColors.ink, width: 1.5)),
+            color: on ? AppColors.navOn : Colors.transparent,
+            shape: StadiumBorder(side: BorderSide(color: on ? AppColors.navOn : AppColors.sidebarInk, width: 1.5)),
             child: InkWell(
               customBorder: const StadiumBorder(),
               onTap: onMasterTag,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(11, 5, 9, 5),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -339,70 +390,66 @@ class _UserCard extends StatelessWidget {
                       child: Text(
                         on ? 'Master on' : 'Master off',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: tagColor),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: tagColor),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Icon(Icons.sync, size: 14, color: tagColor),
+                    const SizedBox(width: 5),
+                    Icon(Icons.sync, size: 13, color: tagColor),
                   ],
                 ),
               ),
             ),
           ),
           const SizedBox(height: 4),
-          // The nameplate: tapping the picture or the name opens Settings.
+          // The nameplate: tapping the picture or the name opens Preferences.
           Material(
             color: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-              side: BorderSide(color: settingsOpen ? AppColors.ink : Colors.transparent, width: 1.5),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: onSettings,
-              child: Tooltip(
-                message: 'Settings',
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
-                  child: Column(
-                    children: [
-                      Avatar(session.employeeName),
-                      const SizedBox(height: 7),
-                      Text(
-                        session.employeeName,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.settings_outlined, size: 13, color: AppColors.ink2),
-                          const SizedBox(width: 4),
-                          Flexible(child: Text('Settings', style: TextStyle(fontSize: 12, color: AppColors.ink2))),
-                        ],
-                      ),
-                    ],
-                  ),
+              onTap: onPreferences,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
+                child: Column(
+                  children: [
+                    Avatar(session.employeeName),
+                    const SizedBox(height: 7),
+                    Text(
+                      session.employeeName,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.sidebarInk),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.tune, size: 13, color: AppColors.sidebarMuted),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text('Preferences', style: TextStyle(fontSize: 12, color: AppColors.sidebarMuted)),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
           const SizedBox(height: 4),
           SizedBox(
-            height: 28,
+            height: 29,
             child: OutlinedButton(
               onPressed: onSwitchUser,
               style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.card,
-                foregroundColor: AppColors.ink,
-                side: BorderSide(color: AppColors.ink, width: 1.5),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                backgroundColor: Colors.transparent,
+                foregroundColor: AppColors.sidebarInk,
+                side: BorderSide(color: AppColors.sidebarInk, width: 1.5),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: const TextStyle(fontSize: 13.5),
+                textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w600),
               ),
               child: const Text('Switch user'),
             ),
@@ -422,46 +469,56 @@ class _NavItem extends StatelessWidget {
   /// Makes the item a button. Null for items that don't do anything yet.
   final VoidCallback? onTap;
 
-  const _NavItem(this.label, this.icon, {required this.active, this.locked = false, this.onTap});
+  /// The top item of its group, which also gets a line above it.
+  final bool first;
+
+  const _NavItem(this.label, this.icon, {required this.active, this.first = false, this.locked = false, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.onInk : (locked ? AppColors.ink3 : AppColors.ink);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: Material(
-        color: active ? AppColors.ink : (locked ? Colors.transparent : AppColors.card),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: active ? AppColors.ink : AppColors.line),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: SizedBox(
-            height: 42,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 9),
-              child: Row(
-                children: [
-                  Icon(icon, size: 18, color: color),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      label,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: color,
-                        fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                  if (locked) Icon(Icons.lock_outline, size: 13, color: color),
-                ],
+    final color = active ? AppColors.onNavOn : (locked ? AppColors.sidebarMuted : AppColors.sidebarInk);
+    final divider = BorderSide(color: AppColors.sidebarLine);
+    return Material(
+      // Square items the full width of the sidebar, stacked with a faint line between each. The selected item
+      // is filled with navOn.
+      color: active ? AppColors.navOn : Colors.transparent,
+      shape: Border(top: first ? divider : BorderSide.none, bottom: divider),
+      // Fills with the selected color from the center when pressed, so it turns into the selected item. The
+      // text and icon turn to the selected item's color inside the same circle, so they stay readable.
+      child: PressFill(
+        borderRadius: BorderRadius.zero,
+        color: AppColors.navOn,
+        onTap: onTap,
+        pressedChild: _content(AppColors.onNavOn),
+        child: _content(color),
+      ),
+    );
+  }
+
+  /// The icon, label, and lock in [color].
+  Widget _content(Color color) {
+    return SizedBox(
+      height: 44,
+      child: Padding(
+        // 16 at the sides, the same as the MASTER PAGES label above the second group
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: color,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
             ),
-          ),
+            if (locked) Icon(Icons.lock_outline, size: 13, color: color),
+          ],
         ),
       ),
     );
@@ -485,17 +542,22 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 92,
+      height: 91,
       decoration: BoxDecoration(
         color: AppColors.soft,
-        border: Border(top: BorderSide(color: AppColors.line)),
+        border: Border(top: BorderSide(color: AppColors.barLine)),
       ),
+      // Three equal parts with a line between each, one per button.
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _BottomButton(Icons.qr_code_scanner, 'Scan', onTap: onScan),
-          _BottomButton(Icons.search, 'Search', onTap: onSearch),
-          _BottomButton(Icons.notifications_none, 'Alerts', onTap: onAlerts, badge: alertCount, active: alertsOpen),
+          Expanded(child: _BottomButton(Icons.qr_code_scanner, 'Scan', onTap: onScan)),
+          VerticalDivider(width: 1, thickness: 1, color: AppColors.barLine),
+          Expanded(child: _BottomButton(Icons.search, 'Search', onTap: onSearch)),
+          VerticalDivider(width: 1, thickness: 1, color: AppColors.barLine),
+          Expanded(
+            child: _BottomButton(Icons.notifications_none, 'Alerts', onTap: onAlerts, badge: alertCount, active: alertsOpen),
+          ),
         ],
       ),
     );
@@ -506,10 +568,10 @@ class _BottomButton extends StatelessWidget {
   final IconData icon;
   final String label;
 
-  /// Null for buttons that don't do anything yet.
+  /// Null for buttons that don't do anything yet. Those don't animate either.
   final VoidCallback? onTap;
 
-  /// A number in a dark circle on the icon, shown when it is above 0. Over 99 shows as 99+.
+  /// A number on the icon in the alert colors, shown when it is above 0. Over 99 shows as 99+.
   final int? badge;
 
   /// Bold, with a bar under the label, while this button's page is open.
@@ -520,38 +582,42 @@ class _BottomButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = badge ?? 0;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    // The whole third is the button. It darkens from the center when pressed.
+    return PressFill(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Badge(
-              isLabelVisible: count > 0,
-              label: Text(count > 99 ? '99+' : '$count'),
-              backgroundColor: AppColors.ink,
-              textColor: AppColors.onInk,
-              largeSize: 22,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              offset: const Offset(6, -6),
-              child: Icon(icon, size: 38, color: AppColors.ink),
-            ),
-            const SizedBox(height: 6),
-            Text(label, style: TextStyle(fontSize: 13, fontWeight: active ? FontWeight.w700 : FontWeight.w400)),
-            const SizedBox(height: 4),
-            Container(
-              width: 40,
-              height: 3,
-              decoration: BoxDecoration(
-                color: active ? AppColors.ink : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            height: 40,
+            child: Center(
+              // The count uses the same colors as the stored-too-long tags on the dashboard and the Box page
+              child: Badge(
+                isLabelVisible: count > 0,
+                label: Text(count > 99 ? '99+' : '$count'),
+                backgroundColor: AppColors.alert,
+                textColor: AppColors.onAlert,
+                largeSize: 20,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w700),
+                offset: const Offset(8, -6),
+                child: Icon(icon, size: 28, color: AppColors.ink),
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(label, style: TextStyle(fontSize: 13, fontWeight: active ? FontWeight.w800 : FontWeight.w600)),
+          const SizedBox(height: 4),
+          // The bar under the label while this button's page is open
+          Container(
+            width: 32,
+            height: 3,
+            decoration: BoxDecoration(
+              color: active ? AppColors.accent : Colors.transparent,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ],
       ),
     );
   }

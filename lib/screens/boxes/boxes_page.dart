@@ -134,7 +134,7 @@ class _BoxesPageState extends State<BoxesPage> {
           IconButton.filled(
             tooltip: 'New box',
             iconSize: 30,
-            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: AppColors.onInk),
+            style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.onAccent),
             icon: const Icon(Icons.add),
             onPressed: widget.onNewBox,
           ),
@@ -143,24 +143,18 @@ class _BoxesPageState extends State<BoxesPage> {
     );
   }
 
-  // "Coats: 6 racked boxes, plus 1 unracked", worked out from the rows on screen
+  // "Coats: 6 racked, 1 unracked", worked out from the rows on screen. A Racked or Unracked filter shows only its count.
   String _subtitle() {
     final boxes = widget.boxes;
     if (boxes == null) return '';
 
-    String count(int n, String word) => '$n $word box${n == 1 ? '' : 'es'}';
     final racked = boxes.where((b) => b.isRacked).length;
     final unracked = boxes.length - racked;
-
-    final String what;
-    switch (_query.rack) {
-      case RackFilter.racked:
-        what = count(racked, 'racked');
-      case RackFilter.unracked:
-        what = count(unracked, 'unracked');
-      case RackFilter.all:
-        what = unracked == 0 ? count(racked, 'racked') : '${count(racked, 'racked')}, plus $unracked unracked';
-    }
+    final what = switch (_query.rack) {
+      RackFilter.racked => '$racked racked',
+      RackFilter.unracked => '$unracked unracked',
+      RackFilter.all => '$racked racked, $unracked unracked',
+    };
 
     final id = _query.categoryId;
     final named = widget.categories.where((c) => c.id == id);
@@ -170,67 +164,88 @@ class _BoxesPageState extends State<BoxesPage> {
     return '$who: $what';
   }
 
+  // The search box across the whole width, like the box cards under it, and the three filters on a line below.
+  // The filters share that line by how much text each needs, and move onto more lines when the screen is too
+  // narrow for their words (measured in Inter at 15 point, plus 52 for the padding and the arrow).
   Widget _filters() {
+    final category = DropdownButtonFormField<int>(
+      isExpanded: true,
+      initialValue: _query.categoryId ?? _allCategories,
+      decoration: _filterBox,
+      items: [
+        const DropdownMenuItem(value: _allCategories, child: Text('All categories')),
+        for (final c in widget.categories)
+          DropdownMenuItem(value: c.id, child: Text(c.symbol == null ? c.name : '${c.symbol} ${c.name}')),
+      ],
+      onChanged: (id) => _onFilter(
+        _query.copyWith(categoryId: (id == null || id == _allCategories ? null : id,)),
+      ),
+    );
+    final rack = DropdownButtonFormField<RackFilter>(
+      isExpanded: true,
+      initialValue: _query.rack,
+      decoration: _filterBox,
+      items: const [
+        DropdownMenuItem(value: RackFilter.all, child: Text('Racked/Unracked')),
+        DropdownMenuItem(value: RackFilter.racked, child: Text('Racked')),
+        DropdownMenuItem(value: RackFilter.unracked, child: Text('Unracked')),
+      ],
+      onChanged: (rack) => _onFilter(_query.copyWith(rack: rack)),
+    );
+    final sort = DropdownButtonFormField<BoxSort>(
+      isExpanded: true,
+      initialValue: _query.sort,
+      decoration: _filterBox,
+      items: const [
+        DropdownMenuItem(value: BoxSort.oldest, child: Text('Oldest first')),
+        DropdownMenuItem(value: BoxSort.newest, child: Text('Newest first')),
+      ],
+      onChanged: (sort) => _onFilter(_query.copyWith(sort: sort)),
+    );
+
+    const gap = SizedBox(width: 12, height: 12);
+    // A larger system text size needs more room for the same words.
+    final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            flex: 3,
-            child: TextField(
-              controller: _search,
-              autofocus: widget.focusSearch,
-              onChanged: _onTyped,
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: 'Category name or box ID…',
-                prefixIcon: Icon(Icons.search),
-              ),
+          TextField(
+            controller: _search,
+            autofocus: widget.focusSearch,
+            onChanged: _onTyped,
+            textInputAction: TextInputAction.search,
+            decoration: const InputDecoration(
+              hintText: 'Category name or box ID…',
+              prefixIcon: Icon(Icons.search),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 2,
-            child: DropdownButtonFormField<int>(
-              isExpanded: true,
-              initialValue: _query.categoryId ?? _allCategories,
-              items: [
-                const DropdownMenuItem(value: _allCategories, child: Text('All categories')),
-                for (final c in widget.categories)
-                  DropdownMenuItem(value: c.id, child: Text(c.symbol == null ? c.name : '${c.symbol} ${c.name}')),
-              ],
-              onChanged: (id) => _onFilter(
-                _query.copyWith(categoryId: (id == null || id == _allCategories ? null : id,)),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 2,
-            child: DropdownButtonFormField<RackFilter>(
-              isExpanded: true,
-              initialValue: _query.rack,
-              items: const [
-                DropdownMenuItem(value: RackFilter.all, child: Text('Rack: All')),
-                DropdownMenuItem(value: RackFilter.racked, child: Text('Rack: Racked')),
-                DropdownMenuItem(value: RackFilter.unracked, child: Text('Rack: Unracked')),
-              ],
-              onChanged: (rack) => _onFilter(_query.copyWith(rack: rack)),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 2,
-            child: DropdownButtonFormField<BoxSort>(
-              isExpanded: true,
-              initialValue: _query.sort,
-              items: const [
-                DropdownMenuItem(value: BoxSort.oldest, child: Text('Oldest first')),
-                DropdownMenuItem(value: BoxSort.newest, child: Text('Newest first')),
-              ],
-              onChanged: (sort) => _onFilter(_query.copyWith(sort: sort)),
-            ),
+          gap,
+          LayoutBuilder(
+            builder: (context, box) {
+              // All three on one line, with room for "Racked/Unracked" and "Newest first" (about 530 at 1x)
+              if (box.maxWidth >= 530 * scale) {
+                return Row(children: [
+                  Expanded(flex: 4, child: category),
+                  gap,
+                  Expanded(flex: 4, child: rack),
+                  gap,
+                  Expanded(flex: 3, child: sort),
+                ]);
+              }
+              // The category on its own line, rack and sort side by side under it
+              if (box.maxWidth >= 380 * scale) {
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  category,
+                  gap,
+                  Row(children: [Expanded(flex: 4, child: rack), gap, Expanded(flex: 3, child: sort)]),
+                ]);
+              }
+              // One per line
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [category, gap, rack, gap, sort]);
+            },
           ),
         ],
       ),
@@ -274,8 +289,14 @@ class _BoxesPageState extends State<BoxesPage> {
   }
 }
 
+/// The filter dropdowns' padding. The theme's 14 above and below makes a dropdown 52 tall, while a text field
+/// is 48, so 12 lines them up with the search box (the Box page's dropdowns do the same).
+const _filterBox = InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12));
+
 /// One box in the list: number, category, and the Unracked tag on the left; where it is on the second line;
-/// days stored and the fullness bar on the right. The Alerts page uses it too.
+/// days stored and the fullness pill on the right. The Alerts page uses it too. A box stored too long shows its days
+/// in a pill in the alert colors, like the "Stored too long" tags on the dashboard and the Box page, so it stands
+/// out in the Boxes list and every row on the Alerts page leads with how long it has been stored.
 class BoxRow extends StatelessWidget {
   final Box box;
   final VoidCallback onTap;
@@ -315,7 +336,7 @@ class BoxRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${box.building.name} · Shelf ${box.shelfLetter}, Level ${box.shelfLevel}',
+                      '${box.building.name} · ${box.shelfLetter}-${box.shelfLevel}',
                       style: TextStyle(fontSize: 14, color: AppColors.ink2),
                     ),
                   ],
@@ -325,17 +346,20 @@ class BoxRow extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '$days', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        TextSpan(text: days == 1 ? ' day stored' : ' days stored'),
-                      ],
+                  if (box.storedTooLong)
+                    _StoredTooLongPill(days)
+                  else
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: '$days', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          TextSpan(text: days == 1 ? ' day stored' : ' days stored'),
+                        ],
+                      ),
+                      style: const TextStyle(fontSize: 15),
                     ),
-                    style: const TextStyle(fontSize: 15),
-                  ),
                   const SizedBox(height: 8),
-                  _FullnessBar(box.fullness),
+                  _FullnessPill(box.fullness),
                 ],
               ),
             ],
@@ -346,63 +370,79 @@ class BoxRow extends StatelessWidget {
   }
 }
 
-/// The small outlined "Unracked" tag.
+/// The days stored of a box stored too long, in the alert colors: "412 days stored".
+class _StoredTooLongPill extends StatelessWidget {
+  final int days;
+
+  const _StoredTooLongPill(this.days);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(color: AppColors.alert, borderRadius: BorderRadius.circular(99)),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: '$days', style: const TextStyle(fontWeight: FontWeight.w800)),
+            TextSpan(text: days == 1 ? ' day stored' : ' days stored'),
+          ],
+        ),
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.onAlert),
+      ),
+    );
+  }
+}
+
+/// The "Unracked" tag: a round pill like the fullness pill, with the Box page's Unracked colors.
 class _UnrackedTag extends StatelessWidget {
   const _UnrackedTag();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: AppColors.panel,
-        border: Border.all(color: AppColors.field),
-        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppColors.barBorder),
+        borderRadius: BorderRadius.circular(99),
       ),
-      child: const Text('Unracked', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+      child: Text('Unracked', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.ink)),
     );
   }
 }
 
-/// A bar that is empty, half filled, or full, with the word next to it.
-class _FullnessBar extends StatelessWidget {
+/// A round pill with the box's fullness, shaped like the Racked tag on the Box page and filled with the
+/// dashboard's color for that fullness. Every pill is as wide as "Empty", the longest word, so they line up.
+class _FullnessPill extends StatelessWidget {
   final Fullness fullness;
 
-  const _FullnessBar(this.fullness);
+  const _FullnessPill(this.fullness);
 
   @override
   Widget build(BuildContext context) {
-    final (fraction, fill, label) = switch (fullness) {
-      Fullness.empty => (0.0, AppColors.barEmpty, 'Empty'),
-      Fullness.half => (0.5, AppColors.half, 'Half'),
-      Fullness.full => (1.0, AppColors.ink, 'Full'),
+    final (fill, textColor, label) = switch (fullness) {
+      Fullness.empty => (AppColors.barEmpty, AppColors.ink, 'Empty'),
+      Fullness.half => (AppColors.half, AppColors.onHalf, 'Half'),
+      Fullness.full => (AppColors.full, AppColors.onFull, 'Full'),
     };
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 90,
-          height: 12,
-          decoration: BoxDecoration(
-            color: AppColors.barEmpty,
-            border: Border.all(color: AppColors.barBorder),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: fraction,
-                heightFactor: 1,
-                child: ColoredBox(color: fill),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        SizedBox(width: 40, child: Text(label, style: TextStyle(fontSize: 13, color: AppColors.ink2))),
-      ],
+    const style = TextStyle(fontSize: 11, fontWeight: FontWeight.w700);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: fill,
+        // The outline keeps the Empty pill visible, since its fill is close to the card behind it
+        border: Border.all(color: AppColors.barBorder),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      // An invisible "Empty" sets the width, so the pill grows with the system text size but never with its word
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Visibility(visible: false, maintainSize: true, maintainAnimation: true, maintainState: true, child: Text('Empty', style: style)),
+          Text(label, style: style.copyWith(color: textColor)),
+        ],
+      ),
     );
   }
 }

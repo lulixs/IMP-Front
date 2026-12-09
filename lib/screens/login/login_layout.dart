@@ -4,7 +4,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 
 /// The frame shared by the sign-in screens: logo, title, subtitle, and a white
-/// card for the screen's form. Matches the setup screens without the step list.
+/// card for the screen's form, in the dark signed-out colors. Matches the setup screens without the step list.
 class LoginLayout extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -15,7 +15,7 @@ class LoginLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.panel,
+      backgroundColor: AppColors.page,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

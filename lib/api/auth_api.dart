@@ -1,6 +1,7 @@
 import 'api_client.dart';
 import 'token_store.dart';
 import '../models/employee.dart';
+import '../theme.dart';
 
 // The sign-in endpoints from IMP-Back docs/api/auth.md, each sending the token auth.md asks for.
 // Every call that gets a token back saves it (and the signed-in employee) before returning, so no screen can forget to
@@ -12,9 +13,16 @@ class AuthApi {
   AuthApi(this._api, {TokenStore? tokens}) : _tokens = tokens ?? TokenStore();
 
   // GET /api/setup/status, no token. True once the store has been set up
-  Future<bool> isSetUp() async {
+  Future<bool> isSetUp() async => (await setupStatus()).isSetUp;
+
+  // GET /api/setup/status, no token. Whether the store has been set up, and its default tablet theme for the screens
+  // shown while no one is signed in (Rift for one the app doesn't know, or before setup)
+  Future<({bool isSetUp, AppTheme defaultTabletTheme})> setupStatus() async {
     final json = await _api.get('/api/setup/status', screen: 'Setup', token: TokenType.none);
-    return json['isSetUp'] as bool;
+    return (
+      isSetUp: json['isSetUp'] as bool,
+      defaultTabletTheme: AppTheme.fromName(json['defaultTabletTheme'] as String?),
+    );
   }
 
   // POST /api/setup, no token. First-time setup: creates the Master account, this tablet, and the first employee

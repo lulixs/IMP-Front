@@ -43,13 +43,12 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
   Widget build(BuildContext context) {
     return SetupLayout(
       step: 4,
-      subtitle: 'Confirm your details.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const NoteBox('Review and confirm setup below.'),
           if (_error != null) ErrorBox(_error!),
-          const _SectionTitle('Master account'),
+          const _SectionTitle('Master Account'),
           _SummaryRow(label: 'Email', value: widget.data.masterEmail),
           _SummaryRow(label: 'Password', value: widget.data.masterPassword, secret: true),
           Divider(height: 24, color: AppColors.line),

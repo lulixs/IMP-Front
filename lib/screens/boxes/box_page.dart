@@ -157,7 +157,7 @@ class _BoxPageState extends State<BoxPage> {
     final confirmed = await showConfirmPopup(
       context,
       title: 'Delete Box ${boxNumber(widget.box.id)}?',
-      message: 'The box is hidden from search, the dashboard, and alerts. Only the Master account '
+      message: 'The box is hidden from search, the dashboard, and alerts. Only the Master Account '
           'can restore it or delete it permanently from Deleted Items.',
       confirmLabel: 'Delete box',
     );
@@ -264,16 +264,22 @@ class _BoxPageState extends State<BoxPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: AppColors.line)),
             ),
             child: Row(
               children: [
                 // back button
+                // back button: a 52 circle, like the style page
                 IconButton.outlined(
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const Icon(Icons.arrow_back, size: 22),
                   onPressed: () => Navigator.maybePop(context),
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size(52, 52),
+                    backgroundColor: AppColors.card,
+                    side: BorderSide(color: AppColors.line, width: 1.5),
+                  ),
                 ),
                 const SizedBox(width: 16),
 
@@ -287,39 +293,38 @@ class _BoxPageState extends State<BoxPage> {
                       // box title and number
                       Text(
                         'Box ${boxNumber(widget.box.id)}',
-                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontSize: 34, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: -0.34),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       // Wrap, not Row: the tags move to a second line when the title has little room
                       Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 7,
                         runSpacing: 6,
                         children: [
 
                           // box name
-                          Text('${widget.box.category.name} · '),
+                          Text(widget.box.category.name, style: TextStyle(fontSize: 13, color: AppColors.ink2)),
 
                           // box for labeling: racked or unracked
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: _isRacked ? AppColors.ink : AppColors.panel,
-                              borderRadius: BorderRadius.circular(6),
+                              color: _isRacked ? AppColors.tag : AppColors.panel,
+                              borderRadius: BorderRadius.circular(99),
                             ),
                             child: Text(
                               _isRacked ? 'Racked' : 'Unracked',
                               style: TextStyle(
+                                fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: _isRacked ? AppColors.onInk : AppColors.ink,
+                                color: _isRacked ? AppColors.onTag : AppColors.ink,
                               ),
                             ),
                           ),
 
                           // shows only while something is changed and not saved
-                          if (_hasChanges) ...[
-                            const SizedBox(width: 8),
-                            const _OutlineTag('Unsaved changes'),
-                          ],
+                          if (_hasChanges) const _OutlineTag('Unsaved changes'),
                         ],
                       ),
                     ],
@@ -330,10 +335,20 @@ class _BoxPageState extends State<BoxPage> {
                 // print button, then the box's QR code like wireframe 06a
                 OutlinedButton.icon(
                   onPressed: widget.onPrint,
-                  icon: const Icon(Icons.print),
+                  icon: const Icon(Icons.print, size: 18),
                   label: const Text('Print label'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.ink,
+                    backgroundColor: AppColors.card,
+                    side: BorderSide(color: AppColors.line, width: 1.5),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 _QrCard(boxId: widget.box.id),
               ],
             ),
@@ -341,7 +356,7 @@ class _BoxPageState extends State<BoxPage> {
           // Everything under the header scrolls, so it fits on a small tablet too
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -351,12 +366,12 @@ class _BoxPageState extends State<BoxPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(child: _locationCard()),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 12),
                         Expanded(child: _categoryCard()),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
                   // Row 2: Fullness | Rack status
                   IntrinsicHeight(
@@ -364,12 +379,12 @@ class _BoxPageState extends State<BoxPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(child: _fullnessCard()),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 12),
                         Expanded(child: _rackCard()),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
                   // Row 3: Notes, full width
                   _CardBox(
@@ -378,13 +393,18 @@ class _BoxPageState extends State<BoxPage> {
                       TextField(
                         controller: _notes,
                         onChanged: (_) => setState(() {}),
-                        minLines: 2,
+                        // 84 tall like the style page: 3 lines of 18.2, with 15 above and below
+                        minLines: 3,
                         maxLines: 4,
-                        decoration: const InputDecoration(hintText: 'No notes'),
+                        style: const TextStyle(fontSize: 14, height: 1.3),
+                        decoration: const InputDecoration(
+                          hintText: 'No notes',
+                          contentPadding: EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
 
                   _record(),
                 ],
@@ -394,17 +414,42 @@ class _BoxPageState extends State<BoxPage> {
 
           // Bottom bar: Delete box, and Save changes (gray until something changes)
           Container(
-            padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+            height: 91,
+            padding: const EdgeInsets.symmetric(horizontal: 24),
             decoration: BoxDecoration(
               color: AppColors.soft,
-              border: Border(top: BorderSide(color: AppColors.line)),
+              border: Border(top: BorderSide(color: AppColors.barLine)),
             ),
             child: Row(
               children: [
-                SizedBox(width: 170, child: SecondaryButton('Delete box', onPressed: _saving ? null : _delete)),
-                const SizedBox(width: 16),
+                SizedBox(
+                  width: 152,
+                  height: 50,
+                  child: OutlinedButton(
+                    onPressed: _saving ? null : _delete,
+                    style: _boxButton(foreground: AppColors.danger, line: AppColors.dangerLine),
+                    child: const Text('Delete box'),
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: PrimaryButton(_saving ? 'Saving...' : 'Save changes', onPressed: _canSave ? _save : null),
+                  child: SizedBox(
+                    height: 50,
+                    child: FilledButton(
+                      onPressed: _canSave ? _save : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: AppColors.onAccent,
+                        // Gray until something changes, like the style page
+                        disabledBackgroundColor: Colors.transparent,
+                        disabledForegroundColor: AppColors.ink2,
+                        side: _canSave ? null : BorderSide(color: AppColors.line, width: 1.5),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                      child: Text(_saving ? 'Saving...' : 'Save changes'),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -422,39 +467,44 @@ class _BoxPageState extends State<BoxPage> {
         DropdownButtonFormField<int>(
           key: ValueKey('building-$_buildingId'),
           isExpanded: true,
+          style: _fieldText,
+          decoration: _dropdownBox,
           initialValue: _buildingId,
           items: [
             for (final b in widget.buildings) DropdownMenuItem(value: b.id, child: Text(b.name)),
           ],
           onChanged: (id) => setState(() => _buildingId = id!),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 110,
+              width: 90,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _Label('Shelf letter'),
+                  const _Label('Shelf letter', small: true),
                   TextField(
                     controller: _shelfLetter,
                     textCapitalization: TextCapitalization.characters,
                     inputFormatters: _shelfLetterRules,
+                    style: _fieldText,
                     decoration: InputDecoration(errorText: _shelfLetter.text.isEmpty ? 'Enter 1 to 3 letters' : null),
                     onChanged: (_) => setState(() {}),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _Label('Shelf level'),
+                  const _Label('Shelf level', small: true),
                   SegmentedButton<int>(
+                    // fills the column, like the style page
+                    expandedInsets: EdgeInsets.zero,
                     showSelectedIcon: false,
                     segments: const [
                       ButtonSegment(value: 1, label: Text('1')),
@@ -482,6 +532,8 @@ class _BoxPageState extends State<BoxPage> {
         DropdownButtonFormField<int>(
           key: ValueKey('category-$_categoryId'),
           isExpanded: true,
+          style: _fieldText,
+          decoration: _dropdownBox,
           initialValue: _categoryId,
           items: [
             for (final c in widget.categories)
@@ -496,11 +548,11 @@ class _BoxPageState extends State<BoxPage> {
           spacing: 12,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text('${box.daysStored}', style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w700)),
+            Text('${box.daysStored}', style: const TextStyle(fontSize: 64, height: 1, fontWeight: FontWeight.w700)),
             if (box.storedTooLong) const _Tag('Stored too long'),
           ],
         ),
-        Hint('In storage since ${_date(box.rackedSince)}. Re-racking can reset it.'),
+        _CardHint('In storage since ${_date(box.rackedSince)}.'),
       ],
     );
   }
@@ -511,6 +563,7 @@ class _BoxPageState extends State<BoxPage> {
       label: 'Fullness',
       children: [
         SegmentedButton<Fullness>(
+          expandedInsets: EdgeInsets.zero,
           showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: Fullness.empty, label: Text('Empty')),
@@ -530,12 +583,16 @@ class _BoxPageState extends State<BoxPage> {
     return _CardBox(
       label: 'Rack status',
       children: [
-        Text(_isRacked ? 'Racked' : 'Unracked', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-        if (!_isRacked) const Hint('Not counted on the dashboard or in alerts'),
+        Text(_isRacked ? 'Racked' : 'Unracked', style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w700)),
+        if (!_isRacked) const _CardHint('Not counted on the dashboard or in alerts'),
         const SizedBox(height: 12),
-        SecondaryButton(
-          _isRacked ? 'Unrack box' : 'Re-rack box',
-          onPressed: _isRacked ? _unrack : _rerack,
+        SizedBox(
+          height: 50,
+          child: OutlinedButton(
+            onPressed: _isRacked ? _unrack : _rerack,
+            style: _boxButton(foreground: AppColors.ink, line: AppColors.line, fill: AppColors.button),
+            child: Text(_isRacked ? 'Unrack box' : 'Re-rack box'),
+          ),
         ),
       ],
     );
@@ -547,12 +604,13 @@ class _BoxPageState extends State<BoxPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Record', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        Divider(height: 2, thickness: 2, color: AppColors.ink),
+        const Padding(
+          padding: EdgeInsets.only(top: 4, bottom: 8),
+          child: Text('Record', style: TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w700)),
+        ),
         _RecordRow('Created ${_date(box.createdAt)} by ${box.createdBy.name}'),
         if (box.lastUpdatedAt != null && box.lastUpdatedBy != null)
-          _RecordRow('Last edited ${_date(box.lastUpdatedAt!)} by ${box.lastUpdatedBy!.name}', shaded: true),
+          _RecordRow('Last edited ${_date(box.lastUpdatedAt!)} by ${box.lastUpdatedBy!.name}'),
       ],
     );
   }
@@ -575,11 +633,11 @@ class _CardBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.card,
         border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -589,22 +647,32 @@ class _CardBox extends StatelessWidget {
   }
 }
 
-/// The small gray words above a field, like "Shelf letter".
+/// The small gray words at the top of a card, like "Location", in semibold. [small] is the plainer label
+/// above a single field, like "Shelf letter".
 class _Label extends StatelessWidget {
   final String text;
+  final bool small;
 
-  const _Label(this.text);
+  const _Label(this.text, {this.small = false});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: TextStyle(fontSize: 13, color: AppColors.ink2)),
+      padding: EdgeInsets.only(bottom: small ? 6 : 8),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          height: small ? 1.3 : 1.2,
+          fontWeight: small ? FontWeight.w400 : FontWeight.w600,
+          color: AppColors.ink2,
+        ),
+      ),
     );
   }
 }
 
-/// A small dark tag, like "Stored too long".
+/// A small tag in the alert color, like "Stored too long".
 class _Tag extends StatelessWidget {
   final String text;
 
@@ -613,9 +681,9 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(6)),
-      child: Text(text, style: TextStyle(color: AppColors.onInk, fontWeight: FontWeight.w700, fontSize: 12.5)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: AppColors.alert, borderRadius: BorderRadius.circular(99)),
+      child: Text(text, style: TextStyle(color: AppColors.onAlert, fontWeight: FontWeight.w700, fontSize: 12)),
     );
   }
 }
@@ -623,18 +691,50 @@ class _Tag extends StatelessWidget {
 /// One line in the Record section. Every other line is shaded, like the wireframe.
 class _RecordRow extends StatelessWidget {
   final String text;
-  final bool shaded;
 
-  const _RecordRow(this.text, {this.shaded = false});
+  const _RecordRow(this.text);
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: shaded ? AppColors.panel : null,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Text(text, style: const TextStyle(fontSize: 14)),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      child: Text(text, style: const TextStyle(fontSize: 13)),
     );
   }
+}
+
+/// The Box page's dropdowns are 48 tall, like the shelf letter field. A dropdown adds 4 more than a text field
+/// for the same padding, so this takes 2 off each side.
+const _dropdownBox = InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12));
+
+/// Text in the Box page's dropdowns and shelf letter field: 15 point bold, like the style page.
+TextStyle get _fieldText => TextStyle(fontFamily: 'Inter', fontSize: 15, height: 1.3, fontWeight: FontWeight.w700, color: AppColors.ink);
+
+/// A small gray note under something in a card, like the storage date under Days stored.
+class _CardHint extends StatelessWidget {
+  final String text;
+
+  const _CardHint(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(text, style: TextStyle(fontSize: 11.5, color: AppColors.ink2)),
+    );
+  }
+}
+
+/// The Box page's outlined buttons (Unrack box, Delete box): 50 tall with corners of 10, in the given colors.
+ButtonStyle _boxButton({required Color foreground, required Color line, Color fill = Colors.transparent}) {
+  return OutlinedButton.styleFrom(
+    foregroundColor: foreground,
+    backgroundColor: fill,
+    side: BorderSide(color: line, width: 1.5),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700),
+  );
 }
 
 /// The shelf letter's typing rules, used on the page and in the re-rack popup:
@@ -844,26 +944,25 @@ class _QrCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 104,
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      width: 108,
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+      // Always black on white, whatever the theme, so the code scans like the printed label.
       decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           QrImageView(
             data: labelCode(boxId),
-            size: 86,
+            size: 82,
             padding: EdgeInsets.zero,
             // White in every theme: the code is drawn in black, which a dark card would hide.
             backgroundColor: Colors.white,
             semanticsLabel: 'QR code ${labelCode(boxId)}',
           ),
-          const SizedBox(height: 3),
-          Text(boxNumber(boxId), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          Text(boxNumber(boxId), style: const TextStyle(fontSize: 11, height: 1.4, fontWeight: FontWeight.w700, color: Colors.black)),
         ],
       ),
     );

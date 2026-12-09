@@ -5,6 +5,8 @@ import 'package:imp_app/screens/boxes/boxes_page.dart';
 import 'package:imp_app/screens/categories/categories_page.dart';
 import 'package:imp_app/screens/dashboard/category_card.dart';
 import 'package:imp_app/screens/dashboard/dashboard_page.dart';
+import 'package:imp_app/theme.dart';
+import 'package:imp_app/widgets/press_fill.dart';
 
 import 'box_test_support.dart';
 
@@ -20,12 +22,13 @@ void main() {
   }
 
   // The sidebar item or bottom button with this label
-  Finder item(String label) => find.widgetWithText(InkWell, label);
+  Finder item(String label) => find.widgetWithText(PressFill, label);
 
-  // Is the sidebar item drawn as the current page (white text on black)?
+  // Is the sidebar item drawn as the current page (in the selected item's colors)?
   bool highlighted(WidgetTester tester, String label) {
-    final text = tester.widget<Text>(find.descendant(of: item(label), matching: find.text(label)));
-    return text.style!.color == Colors.white;
+    // The selected item is filled with navOn. Its text color can't tell, since in Rift every item's text is cream.
+    final fill = find.ancestor(of: item(label), matching: find.byType(Material)).first;
+    return tester.widget<Material>(fill).color == AppColors.navOn;
   }
 
   bool canPop(WidgetTester tester) => tester.state<NavigatorState>(find.byType(Navigator).first).canPop();
@@ -116,9 +119,9 @@ void main() {
   group('bottom bar', () {
     testWidgets('Scan, Search, and Alerts have actions', (tester) async {
       await showDashboard(tester);
-      expect(tester.widget<InkWell>(item('Scan')).onTap, isNotNull);
-      expect(tester.widget<InkWell>(item('Search')).onTap, isNotNull);
-      expect(tester.widget<InkWell>(item('Alerts')).onTap, isNotNull);
+      expect(tester.widget<PressFill>(item('Scan')).onTap, isNotNull);
+      expect(tester.widget<PressFill>(item('Search')).onTap, isNotNull);
+      expect(tester.widget<PressFill>(item('Alerts')).onTap, isNotNull);
     });
 
     testWidgets('Search opens Boxes with the search field ready to type in', (tester) async {

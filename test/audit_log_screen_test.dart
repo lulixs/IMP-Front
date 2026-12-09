@@ -111,12 +111,15 @@ void main() {
   testWidgets('Scrolling to the end loads the older entries', (tester) async {
     await showScreen(tester);
 
-    await tester.scrollUntilVisible(find.text('Entries cannot be edited or deleted.'), 500,
-        scrollable: find.byType(Scrollable).last);
+    // Box #1 is on the second page, the last one
+    await tester.scrollUntilVisible(find.text('Box #1'), 500, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
 
     expect(requests.last, endsWith('/api/audit-log?before=11'));
     expect(find.text('Box #1'), findsOneWidget);
     expect(requests, hasLength(2), reason: 'nextBefore was null, so nothing more is asked for');
+    expect(find.textContaining('cannot be edited'), findsNothing, reason: 'no note under the last entry');
+    expect(find.textContaining('Master only'), findsNothing, reason: 'no line under the title');
   });
 
   testWidgets('A failed load shows the server\'s sentence and Try again loads it again', (tester) async {

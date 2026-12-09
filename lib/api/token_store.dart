@@ -9,6 +9,7 @@ class TokenStore {
   static const _sessionKey = 'sessionToken';
   static const _employeeIdKey = 'employeeId';
   static const _employeeNameKey = 'employeeName';
+  static const _defaultTabletThemeKey = 'defaultTabletTheme';
 
   final FlutterSecureStorage _storage;
 
@@ -57,5 +58,16 @@ class TokenStore {
     final name = await _storage.read(key: _employeeNameKey);
     if (id == null || name == null) return null;
     return Employee(id: int.parse(id), name: name);
+  }
+
+  // The store's default tablet theme as the server last sent it (rift, nord, or core), so the start page and sign-in
+  // screens are in it before the server answers. Not a secret, but this is where the tablet keeps things.
+  // Null if the tablet hasn't heard it yet
+  Future<String?> readDefaultTabletTheme() {
+    return _storage.read(key: _defaultTabletThemeKey);
+  }
+
+  Future<void> saveDefaultTabletTheme(String theme) {
+    return _storage.write(key: _defaultTabletThemeKey, value: theme);
   }
 }

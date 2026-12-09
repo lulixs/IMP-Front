@@ -16,16 +16,16 @@ import 'category_actions.dart';
 /// - On start it loads `GET /api/categories`. A slow answer to an older request is thrown away.
 /// - The + button opens the New category popup (`POST /api/categories`), and Edit opens the same popup filled in
 ///   (`PUT /api/categories/{id}`). Any employee can use both. The list reloads after each, so the counts are fresh.
-/// - Delete asks first, then sends `DELETE /api/categories/{id}`. It is Master mode only, and the page only offers
-///   it for a category with no boxes, but the server checks again. If boxes still use it (409), a popup lists them
-///   (wireframe 11a, shared with Buildings). Any other refusal shows the server's sentence above the list. Either
-///   way the list reloads, since it was out of date.
+/// - Delete works like Remove on Buildings. With Master mode off it first asks to turn Master mode on. Then it loads
+///   the list again, asks first for a category no box uses, and sends `DELETE /api/categories/{id}`. For one that
+///   boxes still use it goes straight to the server, whose 409 opens the Cannot delete category popup listing them
+///   (wireframe 11a, shared with Buildings). Any other refusal shows the server's sentence above the list.
 ///
 /// A loading wheel covers the page while a delete is waiting for the server.
 class CategoriesScreen extends StatefulWidget {
   final ApiClient api;
 
-  /// The current sign-in, passed on to the AppShell. Its Master mode setting decides if Delete is locked.
+  /// The current sign-in, passed on to the AppShell. With its Master mode off, Delete asks to turn it on first.
   final Session session;
 
   const CategoriesScreen({super.key, required this.api, required this.session});
@@ -102,14 +102,30 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   Future<void> _delete(CategoryListItem category) async {
     setState(() => _actionError = null);
-    final confirmed = await showConfirmPopup(
-      context,
-      title: 'Delete ${category.name} permanently?',
-      message: 'No boxes use this category. Deleting it is permanent and cannot be undone. '
-          'The delete is recorded in the audit log.',
-      confirmLabel: 'Delete category',
-    );
-    if (!confirmed || !mounted) return;
+    // Master mode only: the same popup and Master sign-in as the sidebar, then carry on with the delete
+    if (!await askToTurnOnMasterMode(context, widget.session) || !mounted) return;
+
+    // The counts on screen may be old (another tablet may have moved boxes), so load the list again first.
+    await _load();
+    if (!mounted || _error != null) return; // The load failed, and the page already shows why
+    final current = _categories?.where((c) => c.id == category.id).firstOrNull;
+    if (current == null) {
+      setState(() => _actionError = "This category doesn't exist.");
+      return;
+    }
+
+    // Boxes still use it, so the server will refuse, and its 409 lists them. Only an unused category gets the
+    // question first, as on Buildings.
+    if (!current.inUse) {
+      final confirmed = await showConfirmPopup(
+        context,
+        title: 'Delete ${current.name} permanently?',
+        message: 'No boxes use this category. Deleting it is permanent and cannot be undone. '
+            'The delete is recorded in the audit log.',
+        confirmLabel: 'Delete category',
+      );
+      if (!confirmed || !mounted) return;
+    }
 
     setState(() => _waiting = true);
     bool reload = true;
@@ -121,11 +137,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       if (!mounted || e.code != null) {
         // ApiClient already opened another screen, so there is nothing to show here
       } else if (e.statusCode == 409) {
-        // A box was added since the list loaded. The popup lists the boxes in the way, like Buildings (wireframe 11a).
+        // Boxes still use it. The popup lists the boxes in the way, like Buildings (wireframe 11a).
         setState(() => _waiting = false);
         await showBoxesInTheWayPopup(
           context,
-          title: '${category.name} cannot be deleted',
+          title: 'Cannot delete category',
           message: e.message,
           boxes: boxesInTheWay(e.details),
         );

@@ -5,11 +5,12 @@ import '../../models/building_list_item.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 
-/// Building Management (wireframe 11a): the header with the round + button, the note about removing,
+/// Buildings (wireframe 11a): the header with the round + button, the note about removing,
 /// and one card per building with its box counts and Remove.
 ///
 /// The page only draws. BuildingsScreen loads the list and sends the add and remove requests.
-/// While Master mode is off, the list still shows, but + and Remove are hidden and a note says why.
+/// While Master mode is off, the list still shows and + is hidden. Remove still shows, and BuildingsScreen asks to
+/// turn Master mode on when it is tapped.
 class BuildingsPage extends StatelessWidget {
   /// The latest list from the server, or null before the first one arrives.
   final List<BuildingListItem>? buildings;
@@ -63,19 +64,8 @@ class BuildingsPage extends StatelessWidget {
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Building Management', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Text(
-                  'Master only. Add or remove storage buildings.',
-                  style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2),
-                ),
-              ],
-            ),
-          ),
+          // The same name as the sidebar item
+          const Expanded(child: Text('Buildings', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700))),
           // The round + button, only in Master mode
           if (masterMode)
             IconButton.outlined(
@@ -99,10 +89,7 @@ class BuildingsPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
       children: [
         NoteBox(
-          masterMode
-              ? 'Removing a building is permanent. A building cannot be removed while any box, '
-                  'active or deleted, still uses it.'
-              : 'Turn on Master mode to add or remove buildings.',
+          masterMode ? 'Removing buildings is permanent.' : 'Turn on Master mode to add or remove buildings.',
         ),
         if (error != null) ...[
           ErrorBox(error!),
@@ -122,7 +109,7 @@ class BuildingsPage extends StatelessWidget {
           for (final building in list)
             _BuildingCard(
               building: building,
-              onRemove: masterMode ? () => onRemove(building) : null,
+              onRemove: () => onRemove(building),
             ),
       ],
     );

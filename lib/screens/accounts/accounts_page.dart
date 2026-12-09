@@ -4,15 +4,11 @@ import '../../models/employee_account.dart';
 import '../../theme.dart';
 import '../../widgets/box_helpers.dart';
 import '../../widgets/common.dart';
-import '../../widgets/dashed_note.dart';
 
-/// Account Management (wireframes 10a and 10b): the two settings cards, then one row per employee with Edit and
-/// Deactivate or Reactivate.
+/// Accounts (wireframes 10a and 10b): one row per employee with Edit and Deactivate or Reactivate, side by side.
 ///
 /// It doesn't talk to the server. Connect (AccountsScreen) loads [employees] and does what the buttons ask.
 ///
-/// - The alert threshold and idle sign-out cards are fixed text for now. Their Change buttons come with the
-///   settings contract (settings.md), so they are inactive.
 /// - The employee signed in on this tablet can't deactivate their own account (the server answers 409), so that
 ///   row's Deactivate is inactive and says why.
 /// - Everything here is Master only. With Master mode off the page shows only a message, since the server would
@@ -76,25 +72,14 @@ class AccountsPage extends StatelessWidget {
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Account Management', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-                SizedBox(height: 6),
-                Text(
-                  'Master only. Manage employee accounts, the alert threshold, and idle sign-out.',
-                  style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2),
-                ),
-              ],
-            ),
-          ),
+          // The same name as the sidebar item
+          const Expanded(child: Text('Accounts', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700))),
           const SizedBox(width: 12),
           // The round + button
           IconButton.filled(
             tooltip: 'Add employee',
             iconSize: 30,
-            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: AppColors.onInk),
+            style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.onAccent),
             icon: const Icon(Icons.add),
             onPressed: masterMode ? onAdd : null,
           ),
@@ -153,24 +138,6 @@ class AccountsPage extends StatelessWidget {
           const SizedBox(height: 14),
         ],
         if (actionError != null) ErrorBox(actionError!),
-        const _SettingCard(
-          label: 'Alert threshold',
-          value: '180 days',
-          note: 'The number of days a racked box can stay in storage, counted from its racked-since date, before it '
-              'raises a storage alert. 180 is a placeholder until Thrift on Purpose chooses the number.',
-        ),
-        const SizedBox(height: 12),
-        const _SettingCard(
-          label: 'Idle sign-out',
-          value: '10 minutes',
-          note: 'How long a tablet can go untouched before the employee is signed out and the tablet returns to the '
-              'PIN screen. 10 is a placeholder.',
-        ),
-        const SizedBox(height: 12),
-        const DashedNote(
-          'Every employee account has the same access. Accounts are deactivated, not deleted. Edit changes the name '
-          'or PIN.',
-        ),
         if (list.isEmpty && !loading)
           Padding(
             padding: EdgeInsets.only(top: 24),
@@ -227,21 +194,23 @@ class AccountRow extends StatelessWidget {
         const SizedBox(height: 4),
         Row(
           children: [
-            // Black dot for activated, light gray for deactivated
+            // A dot in the text color for activated, faded for deactivated
             Container(
               width: 14,
               height: 14,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: e.isActivated ? AppColors.ink : const Color(0xFFC8C8C8)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: e.isActivated ? AppColors.ink : AppColors.ink4),
             ),
             SizedBox(width: 6),
             Expanded(
               child: Text(
-                '${e.isActivated ? 'Activated' : 'Deactivated'} · $signIn',
+                e.isActivated ? 'Activated' : 'Deactivated',
                 style: TextStyle(fontSize: 15, color: AppColors.ink2),
               ),
             ),
           ],
         ),
+        // The sign-in on its own line, so "Last sign-in" and its date never split across two
+        Text(signIn, style: TextStyle(fontSize: 15, color: AppColors.ink2)),
         if (isCurrent)
           Padding(
             padding: EdgeInsets.only(top: 3),
@@ -253,25 +222,26 @@ class AccountRow extends StatelessWidget {
       ],
     );
 
-    final buttons = Column(
+    // Side by side, so a row is only as tall as the name and its sign-in line
+    final buttons = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 170,
-          height: 46,
+          width: 96,
+          height: 44,
           child: OutlinedButton(
             onPressed: onEdit,
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.ink,
               side: BorderSide(color: AppColors.ink, width: 1.5),
               shape: const StadiumBorder(),
-              textStyle: const TextStyle(fontSize: 15),
+              textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15),
             ),
             child: const Text('Edit'),
           ),
         ),
-        const SizedBox(height: 8),
-        SizedBox(width: 170, height: 46, child: _toggleButton()),
+        const SizedBox(width: 8),
+        SizedBox(width: 128, height: 44, child: _toggleButton()),
       ],
     );
 
@@ -282,14 +252,15 @@ class AccountRow extends StatelessWidget {
         border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
-      // Buttons beside the text when there is room, under it on a narrow screen
+      // Buttons on the same line as the name, which fits the tablet either way up. Only a screen narrower than a
+      // tablet puts them under it.
       child: LayoutBuilder(
         builder: (context, box) {
-          if (box.maxWidth >= 520) {
+          if (box.maxWidth >= 440) {
             return Row(
               children: [
-                Avatar(e.name, size: 64),
-                const SizedBox(width: 18),
+                Avatar(e.name, size: 52),
+                const SizedBox(width: 14),
                 Expanded(child: text),
                 const SizedBox(width: 12),
                 buttons,
@@ -315,20 +286,21 @@ class AccountRow extends StatelessWidget {
     );
   }
 
-  // Deactivate for an activated employee, Reactivate for a deactivated one. Both are the gray bold button.
+  // Deactivate for an activated employee, in the danger colors like Delete on the Categories page, and Reactivate
+  // for a deactivated one, outlined like Edit. Grayed out like a locked Delete for your own account.
   Widget _toggleButton() {
     final activated = employee.isActivated;
     final canTap = !activated || !isCurrent;
     final button = OutlinedButton(
       onPressed: !canTap ? null : (activated ? onDeactivate : onReactivate),
       style: OutlinedButton.styleFrom(
-        backgroundColor: const Color(0xFFE2E2E2),
-        foregroundColor: AppColors.ink,
-        side: BorderSide(color: AppColors.ink, width: 1.5),
-        disabledBackgroundColor: const Color(0xFFEDEDED),
+        backgroundColor: AppColors.panel,
+        foregroundColor: activated ? AppColors.danger : AppColors.ink,
+        side: BorderSide(color: canTap ? (activated ? AppColors.dangerLine : AppColors.ink) : AppColors.line, width: 1.5),
+        disabledBackgroundColor: AppColors.soft,
         disabledForegroundColor: AppColors.ink4,
         shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700),
       ),
       child: Text(activated ? 'Deactivate' : 'Reactivate'),
     );
@@ -337,58 +309,3 @@ class AccountRow extends StatelessWidget {
   }
 }
 
-/// A settings card: the setting's name, its value, and what it means. Fixed text for now, with Change inactive.
-class _SettingCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String note;
-
-  const _SettingCard({required this.label, required this.value, required this.note});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: TextStyle(fontSize: 14, color: AppColors.ink2)),
-                const SizedBox(height: 6),
-                Text(value, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text(
-                  note,
-                  style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: AppColors.ink3, height: 1.3),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          Tooltip(
-            message: 'Changing settings comes later',
-            child: OutlinedButton(
-              onPressed: null,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(110, 46),
-                disabledForegroundColor: AppColors.ink4,
-                side: BorderSide(color: AppColors.line, width: 1.5),
-                shape: const StadiumBorder(),
-                textStyle: const TextStyle(fontSize: 15),
-              ),
-              child: const Text('Change'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

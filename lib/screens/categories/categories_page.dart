@@ -3,17 +3,15 @@ import 'package:flutter/material.dart';
 import '../../models/category_list_item.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
-import '../../widgets/dashed_note.dart';
 
 /// Categories (wireframes 08a to 08c): one row per category with its emoji, name and active box count, and Edit
 /// and Delete buttons.
 ///
 /// It doesn't talk to the server. Connect (CategoriesScreen) loads [categories] and does what the buttons ask.
 ///
-/// Delete has three looks, all from the wireframes:
-/// - Master mode off: grayed out with a lock (08a), for every row.
-/// - Master mode on and the category is in use: grayed out, and the row says "in use, cannot be deleted" (08b).
-/// - Master mode on and no box uses it: ready to tap, and it asks first.
+/// Delete can always be tapped, like Remove on Buildings. With Master mode off it shows a lock, and tapping it asks
+/// to turn Master mode on first. CategoriesScreen then asks before deleting a category no box uses, and shows the
+/// boxes in the way for one that boxes still use.
 class CategoriesPage extends StatelessWidget {
   /// The latest list from the server, or null before the first answer.
   final List<CategoryListItem>? categories;
@@ -77,7 +75,7 @@ class CategoriesPage extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   subtitle,
-                  style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.ink2),
+                  style: TextStyle(fontSize: 14, color: AppColors.ink2),
                 ),
               ],
             ),
@@ -86,7 +84,7 @@ class CategoriesPage extends StatelessWidget {
           IconButton.filled(
             tooltip: 'New category',
             iconSize: 30,
-            style: IconButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: AppColors.onInk),
+            style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.onAccent),
             icon: const Icon(Icons.add),
             onPressed: onAdd,
           ),
@@ -125,11 +123,6 @@ class CategoriesPage extends StatelessWidget {
           const SizedBox(height: 14),
         ],
         if (actionError != null) ErrorBox(actionError!),
-        const DashedNote(
-          'Any employee can add a category or edit its name and symbol. Only the Master account can delete a '
-          'category, with Master mode on. Deleting is permanent and is blocked while any box, active or deleted, '
-          'uses the category.',
-        ),
         if (list.isEmpty && !loading)
           Padding(
             padding: EdgeInsets.only(top: 24),
@@ -170,8 +163,7 @@ class _CategoryRow extends StatelessWidget {
     final c = category;
     final symbol = c.symbol;
     final n = c.activeBoxCount;
-    // 08b: the "in use" words only show with Master mode on, since that is when Delete could have been used
-    final counts = '$n active ${n == 1 ? 'box' : 'boxes'}${masterMode && c.inUse ? ' · in use, cannot be deleted' : ''}';
+    final counts = '$n active ${n == 1 ? 'box' : 'boxes'}';
 
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,7 +199,7 @@ class _CategoryRow extends StatelessWidget {
             foregroundColor: AppColors.ink,
             side: BorderSide(color: AppColors.ink, width: 1.5),
             shape: const StadiumBorder(),
-            textStyle: const TextStyle(fontSize: 15),
+            textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15),
           ),
           child: const Text('Edit'),
         ),
@@ -238,44 +230,25 @@ class _CategoryRow extends StatelessWidget {
     );
   }
 
+  // Always tappable, in the danger colors like Delete elsewhere. With Master mode off a lock shows that tapping it
+  // asks to turn Master mode on first.
   Widget _deleteButton() {
-    final canDelete = masterMode && !category.inUse;
-
-    if (canDelete) {
-      return OutlinedButton(
-        onPressed: onDelete,
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(96, 44),
-          backgroundColor: const Color(0xFFE2E2E2),
-          foregroundColor: AppColors.ink,
-          side: BorderSide(color: AppColors.ink, width: 1.5),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-        child: const Text('Delete'),
-      );
-    }
-
-    // Grayed out: locked while Master mode is off (08a), or in use (08b). The tooltip says which.
-    return Tooltip(
-      message: masterMode ? 'In use, cannot be deleted' : 'Turn on Master mode to delete a category',
-      child: OutlinedButton(
-        onPressed: null,
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(96, 44),
-          disabledBackgroundColor: const Color(0xFFEDEDED),
-          disabledForegroundColor: AppColors.ink4,
-          side: BorderSide(color: AppColors.line, width: 1.5),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!masterMode) ...[const Icon(Icons.lock_outline, size: 18), const SizedBox(width: 6)],
-            const Text('Delete'),
-          ],
-        ),
+    return OutlinedButton(
+      onPressed: onDelete,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(96, 44),
+        backgroundColor: AppColors.panel,
+        foregroundColor: AppColors.danger,
+        side: BorderSide(color: AppColors.dangerLine, width: 1.5),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!masterMode) ...[const Icon(Icons.lock_outline, size: 18), const SizedBox(width: 6)],
+          const Text('Delete'),
+        ],
       ),
     );
   }
