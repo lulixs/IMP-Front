@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
@@ -9,6 +8,7 @@ import '../../startup.dart';
 import '../../theme.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pull_to_refresh.dart';
 import 'dashboard_view.dart';
 
 // Dashboard Screen
@@ -134,13 +134,8 @@ class _DashboardPageState extends State<DashboardPage> with RouteAware {
     final data = _data;
     final Widget body;
     if (data != null) {
-      // Pull down to load the numbers again. Mouse dragging is allowed too, so it also works in Chrome.
-      body = ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(
-          dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.trackpad},
-        ),
-        child: RefreshIndicator(onRefresh: _reload, child: DashboardView(data: data)),
-      );
+      // Pull down to load the numbers again
+      body = PullToRefresh(onRefresh: _reload, child: DashboardView(data: data));
     } else if (_loading) {
       // Waiting for the server (spinning circle)
       body = const Center(child: CircularProgressIndicator());

@@ -9,6 +9,7 @@ import '../../models/building.dart';
 import '../../models/category.dart';
 import '../../session.dart';
 import '../../widgets/app_shell.dart';
+import '../../widgets/pull_to_refresh.dart';
 import 'open_box.dart';
 import 'boxes_page.dart';
 import 'new_box_screen.dart';
@@ -36,7 +37,7 @@ class BoxesScreen extends StatefulWidget {
   State<BoxesScreen> createState() => _BoxesScreenState();
 }
 
-class _BoxesScreenState extends State<BoxesScreen> {
+class _BoxesScreenState extends State<BoxesScreen> with PullToRefreshState {
   static const _screen = 'Boxes';
 
   List<Category> _categories = const [];
@@ -180,9 +181,12 @@ class _BoxesScreenState extends State<BoxesScreen> {
       focusSearch: widget.focusSearch,
       categories: _categories,
       boxes: _boxes,
-      loading: _loading,
+      loading: _loading && !pulling,
       error: _error,
       onQueryChanged: _loadBoxes,
+      // Pull to refresh starts over, so a category or building added on another tablet shows in the filters too.
+      // The search and filters stay as they are.
+      onRefresh: () => pull(_start),
       onOpenBox: _open,
       onNewBox: _newBox,
       onRetry: _retry,

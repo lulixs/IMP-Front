@@ -35,6 +35,7 @@ void main() {
             onOpenBox: (_) {},
             onNewBox: () {},
             onRetry: () {},
+            onRefresh: () async {},
           ),
         ),
       ),

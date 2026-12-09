@@ -91,6 +91,14 @@ class FakeAccountsServer {
     if (path.endsWith('/api/master-mode')) return http.Response('', 204);
     if (path.endsWith('/api/buildings')) return ok(buildingsJson);
     if (path.endsWith('/api/boxes')) return ok({'boxes': <Object>[]});
+    if (path.endsWith('/api/devices')) {
+      return ok({
+        'devices': [
+          {'id': 1, 'name': 'Processing tablet', 'isThisTablet': true, 'activeEmployee': {'id': 1, 'name': 'Dan Finkle'},
+            'isElevated': true, 'lastActivityAt': '2026-10-07T18:44:00Z'},
+        ],
+      });
+    }
     if (path.endsWith('/api/settings')) {
       return ok({
         'alertThresholdDays': 180,

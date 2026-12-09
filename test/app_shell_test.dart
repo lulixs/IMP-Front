@@ -212,13 +212,10 @@ void main() {
       await tap(tester, find.text('Cancel'));
     }
 
-    await toggleMasterMode(tester, start: 'Devices', answer: 'Turn on');
+    // Turning it on from a locked item, then opening that item's page, is in the navigation tests, which give the
+    // pages a server. Every Master-only item opens a page now, and this test's frame has none.
+    await toggleMasterMode(tester, start: 'Master off', answer: 'Turn on');
     expect(session.masterMode, isTrue);
-
-    // Unlocked, the items don't open anything yet, and certainly not the popup.
-    await tap(tester, find.text('Devices'));
-    expect(find.text('Turn off Master mode?'), findsNothing);
-    expect(find.text('Turn on Master mode?'), findsNothing);
   });
 
   testWidgets('Master mode turned on in one AppShell stays on in the next AppShell', (tester) async {

@@ -5,6 +5,7 @@ import 'package:imp_app/appearance.dart';
 import 'package:imp_app/models/preferences.dart';
 import 'package:imp_app/screens/accounts/accounts_page.dart';
 import 'package:imp_app/screens/dashboard/dashboard_page.dart';
+import 'package:imp_app/screens/devices/devices_page.dart';
 import 'package:imp_app/screens/login/master_login_page.dart';
 import 'package:imp_app/session.dart';
 import 'package:imp_app/theme.dart';
@@ -114,10 +115,17 @@ void main() {
       expect(s.count('GET', '/api/employees'), 2);
     });
 
-    testWidgets('the Master only items that are not built yet still do nothing', (tester) async {
-      await showDashboard(tester);
+    testWidgets('Devices opens the Devices page and loads the tablets', (tester) async {
+      final s = await showDashboard(tester);
 
-      expect(tester.widget<PressFill>(item('Devices')).onTap, isNull);
+      await tester.tap(item('Devices'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DevicesPage), findsOneWidget);
+      expect(find.byType(DashboardPage), findsNothing);
+      expect(highlighted(tester, 'Devices'), isTrue);
+      expect(s.count('GET', '/api/devices'), 1);
+      expect(find.byType(DeviceCard), findsOneWidget);
     });
 
     testWidgets('Accounts and Audit Log have an action', (tester) async {

@@ -5,6 +5,7 @@ import '../../models/box.dart';
 import '../../theme.dart';
 import '../../widgets/box_helpers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pull_to_refresh.dart';
 
 /// Deleted Items (wireframe 13a): the header, a note about what shows here, and one card per soft-deleted box
 /// with where it was, who deleted it and when, and Restore.
@@ -33,6 +34,9 @@ class DeletedItemsPage extends StatelessWidget {
   /// Called by "Try again" under an error.
   final VoidCallback onRetry;
 
+  /// Called by pull to refresh. The spinner shows until it finishes.
+  final Future<void> Function() onRefresh;
+
   const DeletedItemsPage({
     super.key,
     required this.boxes,
@@ -42,6 +46,7 @@ class DeletedItemsPage extends StatelessWidget {
     required this.restoring,
     required this.onRestore,
     required this.onRetry,
+    required this.onRefresh,
   });
 
   @override
@@ -53,7 +58,8 @@ class DeletedItemsPage extends StatelessWidget {
         _header(),
         // A thin bar while the server answers, without clearing the cards
         SizedBox(height: 3, child: loading ? const LinearProgressIndicator(minHeight: 3) : null),
-        Expanded(child: _body()),
+        // Pull to refresh only in Master mode: with it off there is only a note, and nothing to load
+        Expanded(child: masterMode ? PullToRefresh(onRefresh: onRefresh, child: _body()) : _body()),
       ],
     );
   }
@@ -70,6 +76,7 @@ class DeletedItemsPage extends StatelessWidget {
   Widget _body() {
     final list = boxes;
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
       children: [
         NoteBox(

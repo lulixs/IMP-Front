@@ -6,6 +6,7 @@ import '../../models/category_list_item.dart';
 import '../../session.dart';
 import '../../theme.dart';
 import '../../widgets/app_shell.dart';
+import '../../widgets/pull_to_refresh.dart';
 import '../../widgets/boxes_in_the_way.dart';
 import '../../widgets/common.dart';
 import 'categories_page.dart';
@@ -34,7 +35,7 @@ class CategoriesScreen extends StatefulWidget {
   State<CategoriesScreen> createState() => _CategoriesScreenState();
 }
 
-class _CategoriesScreenState extends State<CategoriesScreen> {
+class _CategoriesScreenState extends State<CategoriesScreen> with PullToRefreshState {
   static const _screen = 'Categories';
 
   List<CategoryListItem>? _categories;
@@ -169,7 +170,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           children: [
             CategoriesPage(
               categories: _categories,
-              loading: _loading,
+              loading: _loading && !pulling,
               error: _error,
               actionError: _actionError,
               masterMode: widget.session.masterMode,
@@ -177,6 +178,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               onEdit: _edit,
               onDelete: _delete,
               onRetry: _load,
+              onRefresh: () => pull(_load),
             ),
             // The loading wheel, which also stops taps until the server answers
             if (_waiting) ...[

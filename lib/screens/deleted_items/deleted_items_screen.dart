@@ -6,6 +6,7 @@ import '../../appearance.dart';
 import '../../models/box.dart';
 import '../../session.dart';
 import '../../widgets/app_shell.dart';
+import '../../widgets/pull_to_refresh.dart';
 import 'deleted_items_page.dart';
 
 /// Deleted Items connected to the server (IMP-Back docs/api/deleted-items.md).
@@ -28,7 +29,7 @@ class DeletedItemsScreen extends StatefulWidget {
   State<DeletedItemsScreen> createState() => _DeletedItemsScreenState();
 }
 
-class _DeletedItemsScreenState extends State<DeletedItemsScreen> {
+class _DeletedItemsScreenState extends State<DeletedItemsScreen> with PullToRefreshState {
   static const _screen = 'Deleted Items';
 
   List<Box>? _boxes;
@@ -135,12 +136,13 @@ class _DeletedItemsScreenState extends State<DeletedItemsScreen> {
         listenable: widget.session,
         builder: (context, _) => DeletedItemsPage(
           boxes: _boxes,
-          loading: _loading,
+          loading: _loading && !pulling,
           error: _error,
           masterMode: widget.session.masterMode,
           restoring: _restoring,
           onRestore: _restore,
           onRetry: _load,
+          onRefresh: () => pull(_load),
         ),
       ),
     );

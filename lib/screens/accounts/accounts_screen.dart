@@ -6,6 +6,7 @@ import '../../models/employee_account.dart';
 import '../../session.dart';
 import '../../theme.dart';
 import '../../widgets/app_shell.dart';
+import '../../widgets/pull_to_refresh.dart';
 import '../../widgets/common.dart';
 import 'accounts_page.dart';
 import 'employee_actions.dart';
@@ -34,7 +35,7 @@ class AccountsScreen extends StatefulWidget {
   State<AccountsScreen> createState() => _AccountsScreenState();
 }
 
-class _AccountsScreenState extends State<AccountsScreen> {
+class _AccountsScreenState extends State<AccountsScreen> with PullToRefreshState {
   static const _screen = 'Accounts';
 
   List<EmployeeAccount>? _employees;
@@ -164,7 +165,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           children: [
             AccountsPage(
               employees: _employees,
-              loading: _loading,
+              loading: _loading && !pulling,
               error: _error,
               actionError: _actionError,
               masterMode: widget.session.masterMode,
@@ -174,6 +175,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               onDeactivate: (e) => _setActivated(e, activate: false),
               onReactivate: (e) => _setActivated(e, activate: true),
               onRetry: _load,
+              onRefresh: () => pull(_load),
             ),
             // The loading wheel, which also stops taps until the server answers
             if (_waiting) ...[

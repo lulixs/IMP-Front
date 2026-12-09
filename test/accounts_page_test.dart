@@ -51,6 +51,7 @@ void main() {
             onDeactivate: (e) => taps.deactivates.add(e.id),
             onReactivate: (e) => taps.reactivates.add(e.id),
             onRetry: () => taps.retries++,
+            onRefresh: () async {},
           ),
         ),
       ),

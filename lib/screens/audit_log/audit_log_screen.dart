@@ -5,6 +5,7 @@ import '../../api/api_exception.dart';
 import '../../models/audit_entry.dart';
 import '../../session.dart';
 import '../../widgets/app_shell.dart';
+import '../../widgets/pull_to_refresh.dart';
 import 'audit_log_list.dart';
 
 /// The Audit Log page (wireframe 14): who changed what, from which tablet, and whether Master mode was on.
@@ -19,7 +20,7 @@ class AuditLogScreen extends StatefulWidget {
   State<AuditLogScreen> createState() => _AuditLogScreenState();
 }
 
-class _AuditLogScreenState extends State<AuditLogScreen> {
+class _AuditLogScreenState extends State<AuditLogScreen> with PullToRefreshState {
   static const _screen = 'Audit Log';
 
   /// Null until the first page arrives
@@ -100,6 +101,13 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
     }
   }
 
+  /// Pull to refresh: the newest 50 again, in place of everything loaded so far. An older page still on its way
+  /// would make _load stop at once, so it is dropped (_load's new number makes its reply too old to use).
+  Future<void> _refresh() {
+    _loading = false;
+    return _load();
+  }
+
   void _failed(int mine, String? message) {
     if (!mounted || mine != _latest) return;
     setState(() {
@@ -117,7 +125,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
         listenable: widget.session,
         builder: (context, _) => AuditLogList(
           entries: _entries,
-          loading: _loading,
+          loading: _loading && !pulling,
           error: _error,
           masterMode: widget.session.masterMode,
           hasMore: _nextBefore != null,
@@ -125,6 +133,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
           onLoadMore: () => _load(more: true),
           // Before the first page, Retry loads it again. After, Retry loads the page that failed.
           onRetry: () => _load(more: _entries != null),
+          onRefresh: () => pull(_refresh),
         ),
       ),
     );

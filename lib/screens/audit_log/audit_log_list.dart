@@ -4,6 +4,7 @@ import '../../models/audit_entry.dart';
 import '../../theme.dart';
 import '../../widgets/box_helpers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pull_to_refresh.dart';
 
 /// Audit Log (wireframe 14): the header, then a table with one row per entry, newest first.
 /// The page only draws. AuditLogScreen loads the entries.
@@ -24,6 +25,9 @@ class AuditLogList extends StatelessWidget {
   /// Called by "Try again" under an error
   final VoidCallback onRetry;
 
+  /// Called by pull to refresh. The spinner shows until it finishes.
+  final Future<void> Function() onRefresh;
+
   const AuditLogList({
     super.key,
     required this.entries,
@@ -33,6 +37,7 @@ class AuditLogList extends StatelessWidget {
     required this.hasMore,
     required this.onLoadMore,
     required this.onRetry,
+    required this.onRefresh,
   });
 
   // How wide each column is compared to the others: Timestamp, Employee, Master, Device, Action, Target
@@ -45,7 +50,8 @@ class AuditLogList extends StatelessWidget {
       children: [
         _header(),
         SizedBox(height: 3, child: loading ? const LinearProgressIndicator(minHeight: 3) : null),
-        Expanded(child: _body()),
+        // Pull to refresh only in Master mode: with it off there is only a note, and nothing to load
+        Expanded(child: masterMode ? PullToRefresh(onRefresh: onRefresh, child: _body()) : _body()),
       ],
     );
   }
@@ -69,6 +75,7 @@ class AuditLogList extends StatelessWidget {
     }
     if (list == null) {
       return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(24),
         children: [
           if (error != null) ..._errorWithRetry()
@@ -83,6 +90,7 @@ class AuditLogList extends StatelessWidget {
         return false;
       },
       child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
         // One extra at the top for the column names, and one at the bottom for the footer
         itemCount: list.length + 2,
@@ -114,7 +122,7 @@ class AuditLogList extends StatelessWidget {
 
   Widget _row(AuditEntry e, {required bool striped}) {
     final cells = [
-      '${formatDate(e.timestamp)}\n${_time(e.timestamp)}',
+      '${formatDate(e.timestamp)}\n${formatTime(e.timestamp)}',
       e.employeeName,
       e.isElevated ? 'Yes' : 'No',
       e.deviceName,
@@ -164,12 +172,5 @@ class AuditLogList extends StatelessWidget {
         child: SecondaryButton('Try again', expand: false, onPressed: onRetry),
       ),
     ];
-  }
-
-  /// 2:41 PM, in the tablet's time zone
-  static String _time(DateTime d) {
-    final hour = d.hour % 12 == 0 ? 12 : d.hour % 12;
-    final minute = d.minute.toString().padLeft(2, '0');
-    return '$hour:$minute ${d.hour < 12 ? 'AM' : 'PM'}';
   }
 }

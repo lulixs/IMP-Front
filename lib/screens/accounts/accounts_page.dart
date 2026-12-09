@@ -4,6 +4,7 @@ import '../../models/employee_account.dart';
 import '../../theme.dart';
 import '../../widgets/box_helpers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pull_to_refresh.dart';
 
 /// Accounts (wireframes 10a and 10b): one row per employee with Edit and Deactivate or Reactivate, side by side.
 ///
@@ -38,6 +39,9 @@ class AccountsPage extends StatelessWidget {
   final void Function(EmployeeAccount employee) onReactivate;
   final VoidCallback onRetry;
 
+  /// Called by pull to refresh. The spinner shows until it finishes.
+  final Future<void> Function() onRefresh;
+
   const AccountsPage({
     super.key,
     required this.employees,
@@ -51,6 +55,7 @@ class AccountsPage extends StatelessWidget {
     required this.onDeactivate,
     required this.onReactivate,
     required this.onRetry,
+    required this.onRefresh,
   });
 
   @override
@@ -61,7 +66,8 @@ class AccountsPage extends StatelessWidget {
       children: [
         _header(),
         SizedBox(height: 3, child: loading ? const LinearProgressIndicator(minHeight: 3) : null),
-        Expanded(child: masterMode ? _body() : _locked()),
+        // Pull to refresh only in Master mode: the locked page has nothing to load
+        Expanded(child: masterMode ? PullToRefresh(onRefresh: onRefresh, child: _body()) : _locked()),
       ],
     );
   }
@@ -115,7 +121,7 @@ class AccountsPage extends StatelessWidget {
     // opened another screen and there is no sentence, so the page just offers to try again.
     if (list == null) {
       if (loading) return const SizedBox.shrink();
-      return Center(
+      return PullableCenter(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -130,6 +136,7 @@ class AccountsPage extends StatelessWidget {
     }
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       children: [
         if (error != null) ...[

@@ -8,6 +8,7 @@ import '../../session.dart';
 import '../../theme.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pull_to_refresh.dart';
 import '../boxes/boxes_page.dart';
 import '../boxes/open_box.dart';
 
@@ -30,7 +31,7 @@ class AlertsScreen extends StatefulWidget {
   State<AlertsScreen> createState() => _AlertsScreenState();
 }
 
-class _AlertsScreenState extends State<AlertsScreen> {
+class _AlertsScreenState extends State<AlertsScreen> with PullToRefreshState {
   AlertList? _alerts;
   bool _loading = true;
   String? _error;
@@ -83,7 +84,14 @@ class _AlertsScreenState extends State<AlertsScreen> {
     return AppShell(
       session: widget.session,
       active: Section.alerts,
-      child: AlertsPage(alerts: _alerts, loading: _loading, error: _error, onOpenBox: _open, onRetry: _load),
+      child: AlertsPage(
+        alerts: _alerts,
+        loading: _loading && !pulling,
+        error: _error,
+        onOpenBox: _open,
+        onRetry: _load,
+        onRefresh: () => pull(_load),
+      ),
     );
   }
 }
@@ -102,6 +110,9 @@ class AlertsPage extends StatelessWidget {
   final void Function(Box box) onOpenBox;
   final VoidCallback onRetry;
 
+  /// Called by pull to refresh. The spinner shows until it finishes.
+  final Future<void> Function() onRefresh;
+
   const AlertsPage({
     super.key,
     required this.alerts,
@@ -109,6 +120,7 @@ class AlertsPage extends StatelessWidget {
     required this.error,
     required this.onOpenBox,
     required this.onRetry,
+    required this.onRefresh,
   });
 
   /// "7 boxes have been stored longer than 180 days", the store's alert threshold.
@@ -143,7 +155,7 @@ class AlertsPage extends StatelessWidget {
         ),
         // A thin bar while the server answers, without clearing the boxes
         SizedBox(height: 3, child: loading && list != null ? const LinearProgressIndicator(minHeight: 3) : null),
-        Expanded(child: _body(list)),
+        Expanded(child: PullToRefresh(onRefresh: onRefresh, child: _body(list))),
       ],
     );
   }
@@ -151,6 +163,7 @@ class AlertsPage extends StatelessWidget {
   Widget _body(AlertList? list) {
     if (list == null && loading) return const Center(child: CircularProgressIndicator());
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       children: [
         if (error != null) ...[

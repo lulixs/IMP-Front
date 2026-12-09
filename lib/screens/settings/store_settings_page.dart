@@ -12,6 +12,7 @@ import '../../session.dart';
 import '../../theme.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pull_to_refresh.dart';
 import 'settings_widgets.dart';
 
 /// Store Settings, a Master page in the sidebar under Audit Log: the alert threshold, idle sign-out, session length,
@@ -123,6 +124,18 @@ class _StoreSettingsPageState extends State<StoreSettingsPage> {
     }
   }
 
+  /// Pull to refresh: loads the saved settings again, unless something is typed but not saved, which a reload would
+  /// throw away. Then it says so and leaves the fields as they are.
+  Future<void> _refresh() async {
+    if (_saved != null && _typed != _saved) {
+      _showMessage('Save settings first, or your changes would be lost.');
+      return;
+    }
+    // A failed load shows its sentence with Try again, as the first load does
+    setState(() => _loadError = null);
+    await _load();
+  }
+
   /// Shows [settings] in the fields, and hands the idle sign-out time to the running timer and the default tablet theme
   /// to the app, so a change made on this tablet or another one takes effect here as soon as this page sees it.
   void _fill(StoreSettings settings) {
@@ -217,7 +230,15 @@ class _StoreSettingsPageState extends State<StoreSettingsPage> {
             style: TextStyle(fontSize: 14, color: AppColors.ink2),
           ),
         ),
-        Expanded(child: SettingsBody(children: [_body()])),
+        // Pull to refresh only in Master mode: with it off there is only a note, and nothing to load
+        Expanded(
+          child: widget.session.masterMode
+              ? PullToRefresh(
+                  onRefresh: _refresh,
+                  child: SettingsBody(physics: const AlwaysScrollableScrollPhysics(), children: [_body()]),
+                )
+              : SettingsBody(children: [_body()]),
+        ),
       ],
     );
   }

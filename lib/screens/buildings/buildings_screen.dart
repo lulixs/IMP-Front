@@ -5,6 +5,7 @@ import '../../api/api_exception.dart';
 import '../../models/building_list_item.dart';
 import '../../session.dart';
 import '../../widgets/app_shell.dart';
+import '../../widgets/pull_to_refresh.dart';
 import '../../widgets/boxes_in_the_way.dart';
 import '../../widgets/common.dart';
 import 'buildings_page.dart';
@@ -29,7 +30,7 @@ class BuildingsScreen extends StatefulWidget {
   State<BuildingsScreen> createState() => _BuildingsScreenState();
 }
 
-class _BuildingsScreenState extends State<BuildingsScreen> {
+class _BuildingsScreenState extends State<BuildingsScreen> with PullToRefreshState {
   static const _screen = 'Buildings';
 
   List<BuildingListItem>? _buildings;
@@ -150,12 +151,13 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
         listenable: widget.session,
         builder: (context, _) => BuildingsPage(
           buildings: _buildings,
-          loading: _loading,
+          loading: _loading && !pulling,
           error: _error,
           masterMode: widget.session.masterMode,
           onAdd: _add,
           onRemove: _remove,
           onRetry: _load,
+          onRefresh: () => pull(_load),
         ),
       ),
     );

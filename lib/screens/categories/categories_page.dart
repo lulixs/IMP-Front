@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/category_list_item.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pull_to_refresh.dart';
 
 /// Categories (wireframes 08a to 08c): one row per category with its emoji, name and active box count, and Edit
 /// and Delete buttons.
@@ -33,6 +34,9 @@ class CategoriesPage extends StatelessWidget {
   final void Function(CategoryListItem category) onDelete;
   final VoidCallback onRetry;
 
+  /// Called by pull to refresh. The spinner shows until it finishes.
+  final Future<void> Function() onRefresh;
+
   const CategoriesPage({
     super.key,
     required this.categories,
@@ -44,6 +48,7 @@ class CategoriesPage extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onRetry,
+    required this.onRefresh,
   });
 
   @override
@@ -54,7 +59,7 @@ class CategoriesPage extends StatelessWidget {
       children: [
         _header(),
         SizedBox(height: 3, child: loading ? const LinearProgressIndicator(minHeight: 3) : null),
-        Expanded(child: _body()),
+        Expanded(child: PullToRefresh(onRefresh: onRefresh, child: _body())),
       ],
     );
   }
@@ -100,7 +105,7 @@ class CategoriesPage extends StatelessWidget {
     // opened another screen and there is no sentence, so the list just stays empty.
     if (list == null) {
       if (loading) return const SizedBox.shrink();
-      return Center(
+      return PullableCenter(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -115,6 +120,7 @@ class CategoriesPage extends StatelessWidget {
     }
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       children: [
         if (error != null) ...[

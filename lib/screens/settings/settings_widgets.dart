@@ -32,11 +32,15 @@ class SettingsHeader extends StatelessWidget {
 class SettingsBody extends StatelessWidget {
   final List<Widget> children;
 
-  const SettingsBody({super.key, required this.children});
+  /// How it scrolls. Store Settings passes AlwaysScrollableScrollPhysics so a short page can be pulled to refresh.
+  final ScrollPhysics? physics;
+
+  const SettingsBody({super.key, required this.children, this.physics});
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
+      physics: physics,
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       child: Align(
         alignment: Alignment.topLeft,

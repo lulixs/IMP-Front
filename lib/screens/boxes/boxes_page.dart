@@ -8,6 +8,7 @@ import '../../models/box_query.dart';
 import '../../models/category.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pull_to_refresh.dart';
 
 /// Boxes list (wireframe 04): search, three filters, and one row per box.
 ///
@@ -42,6 +43,9 @@ class BoxesPage extends StatefulWidget {
   /// Called by "Try again" under an error.
   final VoidCallback onRetry;
 
+  /// Called by pull to refresh. The spinner shows until it finishes.
+  final Future<void> Function() onRefresh;
+
   const BoxesPage({
     super.key,
     this.focusSearch = false,
@@ -53,6 +57,7 @@ class BoxesPage extends StatefulWidget {
     required this.onOpenBox,
     required this.onNewBox,
     required this.onRetry,
+    required this.onRefresh,
   });
 
   @override
@@ -109,7 +114,7 @@ class _BoxesPageState extends State<BoxesPage> {
         _filters(),
         // A thin bar while the server answers, without clearing the rows
         SizedBox(height: 3, child: widget.loading ? const LinearProgressIndicator(minHeight: 3) : null),
-        Expanded(child: _body()),
+        Expanded(child: PullToRefresh(onRefresh: widget.onRefresh, child: _body())),
       ],
     );
   }
@@ -257,6 +262,7 @@ class _BoxesPageState extends State<BoxesPage> {
 
     if (widget.error != null) {
       return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [
           ErrorBox(widget.error!),
@@ -275,12 +281,13 @@ class _BoxesPageState extends State<BoxesPage> {
     }
 
     if (boxes.isEmpty) {
-      return Center(
+      return PullableCenter(
         child: Text('No boxes match.', style: TextStyle(fontSize: 16, color: AppColors.ink2)),
       );
     }
 
     return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
       itemCount: boxes.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),

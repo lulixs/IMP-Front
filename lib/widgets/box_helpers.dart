@@ -22,3 +22,11 @@ String formatDate(DateTime d) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(local.month)}/${two(local.day)}/${two(local.year % 100)}';
 }
+
+/// A time as 2:44 PM in the tablet's time zone, like the wireframes.
+String formatTime(DateTime d) {
+  final local = d.toLocal();
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '$hour:$minute ${local.hour < 12 ? 'AM' : 'PM'}';
+}

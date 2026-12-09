@@ -4,6 +4,7 @@ import '../../api/api_exception.dart';
 import '../../models/building_list_item.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pull_to_refresh.dart';
 
 /// Buildings (wireframe 11a): the header with the round + button, the note about removing,
 /// and one card per building with its box counts and Remove.
@@ -33,6 +34,9 @@ class BuildingsPage extends StatelessWidget {
   /// Called by "Try again" under an error.
   final VoidCallback onRetry;
 
+  /// Called by pull to refresh. The spinner shows until it finishes.
+  final Future<void> Function() onRefresh;
+
   const BuildingsPage({
     super.key,
     required this.buildings,
@@ -42,6 +46,7 @@ class BuildingsPage extends StatelessWidget {
     required this.onAdd,
     required this.onRemove,
     required this.onRetry,
+    required this.onRefresh,
   });
 
   @override
@@ -53,7 +58,7 @@ class BuildingsPage extends StatelessWidget {
         _header(),
         // A thin bar while the server answers, without clearing the cards
         SizedBox(height: 3, child: loading ? const LinearProgressIndicator(minHeight: 3) : null),
-        Expanded(child: _body()),
+        Expanded(child: PullToRefresh(onRefresh: onRefresh, child: _body())),
       ],
     );
   }
@@ -86,6 +91,7 @@ class BuildingsPage extends StatelessWidget {
   Widget _body() {
     final list = buildings;
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
       children: [
         NoteBox(

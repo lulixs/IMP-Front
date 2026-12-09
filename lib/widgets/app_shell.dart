@@ -12,6 +12,7 @@ import '../screens/buildings/buildings_screen.dart';
 import '../screens/categories/categories_screen.dart';
 import '../screens/dashboard/dashboard_page.dart';
 import '../screens/deleted_items/deleted_items_screen.dart';
+import '../screens/devices/devices_screen.dart';
 import '../screens/login/master_login_page.dart';
 import '../screens/scanner/scanner_page.dart';
 import '../screens/settings/preferences_page.dart';
@@ -132,8 +133,8 @@ class AppShell extends StatelessWidget {
 }
 
 /// Opens a sidebar page in place of the current one, so Back from a box goes to the list and the stack
-/// doesn't grow every time the employee switches pages. Dashboard, Boxes, Accounts, Buildings, Categories, Deleted
-/// Items, Audit Log, Store Settings, Preferences, and Alerts exist so far.
+/// doesn't grow every time the employee switches pages. Dashboard, Boxes, Accounts, Buildings, Categories, Devices,
+/// Deleted Items, Audit Log, Store Settings, Preferences, and Alerts exist so far.
 /// [focusSearch] puts the cursor in the Boxes search field (the Search button).
 void _showSection(BuildContext context, Session session, Section section, {bool focusSearch = false}) {
   final api = ApiScope.of(context);
@@ -144,12 +145,12 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
     Section.categories => CategoriesScreen(api: api, session: session),
     Section.accounts => AccountsScreen(api: api, session: session),
     Section.buildings => BuildingsScreen(api: api, session: session),
+    Section.devices => DevicesScreen(api: api, session: session),
     Section.deleted => DeletedItemsScreen(api: api, session: session),
     Section.audit => AuditLogScreen(api: api, session: session),
     Section.storeSettings => StoreSettingsPage(api: api, session: session),
     Section.preferences => PreferencesPage(api: api, session: session),
     Section.alerts => AlertsScreen(api: api, session: session),
-    _ => throw ArgumentError('No page for $section yet'),
   };
   // On a narrow screen the sidebar is a drawer, which is a route of its own. Close it first, or it would be
   // the route that gets replaced and the old page would stay underneath.
@@ -262,9 +263,9 @@ class _Sidebar extends StatelessWidget {
     );
   }
 
-  /// What tapping an item does. Dashboard, Boxes, Categories, Accounts, Buildings, Deleted Items, Audit Log, and Store
-  /// Settings (the last five Master mode only) open their pages, and the current page's item just closes the drawer.
-  /// The other items aren't built yet.
+  /// What tapping an item does. Dashboard, Boxes, Categories, Accounts, Buildings, Devices, Deleted Items, Audit Log,
+  /// and Store Settings (the last six Master mode only) open their pages, and the current page's item just closes the
+  /// drawer. Every sidebar item is built now. A section missing from the list below gets no action.
   VoidCallback? _tapFor(BuildContext context, Section section) {
     const built = {
       Section.dashboard,
@@ -272,6 +273,7 @@ class _Sidebar extends StatelessWidget {
       Section.categories,
       Section.accounts,
       Section.buildings,
+      Section.devices,
       Section.deleted,
       Section.audit,
       Section.storeSettings,
@@ -287,7 +289,7 @@ class _Sidebar extends StatelessWidget {
   }
 
   /// Turns Master mode on for a locked Master-only item, then opens its page, so the employee doesn't have to tap
-  /// it again. Items that aren't built yet (Devices) just unlock.
+  /// it again.
   Future<void> _unlockAndOpen(BuildContext context, Section section) async {
     await _toggleMasterMode(context);
     if (session.masterMode && context.mounted) _tapFor(context, section)?.call();
