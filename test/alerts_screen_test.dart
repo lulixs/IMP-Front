@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:imp_app/api/api_client.dart';
 import 'package:imp_app/api/api_scope.dart';
 import 'package:imp_app/api/auth_api.dart';
+import 'package:imp_app/models/alert_list.dart';
 import 'package:imp_app/screens/alerts/alerts_screen.dart';
 import 'package:imp_app/screens/boxes/box_screen.dart';
 import 'package:imp_app/screens/boxes/boxes_page.dart';
@@ -16,6 +17,7 @@ import 'package:imp_app/screens/dashboard/dashboard_page.dart';
 import 'package:imp_app/session.dart';
 import 'package:imp_app/theme.dart';
 import 'package:imp_app/widgets/app_shell.dart';
+import 'package:imp_app/widgets/common.dart';
 
 /// A reply from the fake server. Sent as UTF-8 bytes, since the category symbols are emoji.
 http.Response reply(Object body, [int status = 200]) => http.Response.bytes(
@@ -91,7 +93,7 @@ void main() {
 
     final shown = tester.widgetList<BoxRow>(find.byType(BoxRow)).map((row) => row.box.id).toList();
     expect(shown, sampleOrder);
-    expect(find.text('7 boxes stored longer than the 180-day alert threshold, oldest first'), findsOneWidget);
+    expect(find.text('7 boxes have been stored longer than 180 days'), findsOneWidget);
     expect(session.alertCount, 7);
     expect(badge(tester), '7');
     expect(requests, ['GET /api/alerts']);
@@ -100,14 +102,27 @@ void main() {
   testWidgets('One box says box, not boxes', (tester) async {
     await showAlerts(tester, client: server(alerts: () => reply(alertsJson([4]))));
 
-    expect(find.text('1 box stored longer than the 180-day alert threshold, oldest first'), findsOneWidget);
+    expect(find.text('1 box has been stored longer than 180 days'), findsOneWidget);
     expect(badge(tester), '1');
+  });
+
+  test('A 1-day threshold says day, not days', () {
+    final alerts = AlertList.fromJson({'alertThresholdDays': 1, 'boxes': <Object>[]});
+
+    expect(AlertsPage.subtitle(alerts), 'No boxes have been stored longer than 1 day');
+  });
+
+  testWidgets('There is no note explaining the threshold above the list', (tester) async {
+    await showAlerts(tester);
+
+    expect(find.byType(NoteBox), findsNothing);
+    expect(find.textContaining('The alert threshold is'), findsNothing);
   });
 
   testWidgets('No alerts says so, and the badge is hidden', (tester) async {
     final session = await showAlerts(tester, client: server(alerts: () => reply(alertsJson([]))));
 
-    expect(find.text('No boxes stored longer than the 180-day alert threshold'), findsOneWidget);
+    expect(find.text('No boxes have been stored longer than 180 days'), findsOneWidget);
     expect(find.text('No boxes are stored too long.'), findsOneWidget);
     expect(find.byType(BoxRow), findsNothing);
     expect(session.alertCount, 0);

@@ -25,9 +25,9 @@ class NewBoxPage extends StatefulWidget {
   /// (week 13 plugs printing in) and opens the new box.
   final Future<void> Function(NewBox box) onSaveAndPrint;
 
-  /// Called when "+ New category" is tapped. Connect opens the add popup and returns the category the server made,
-  /// or null if the popup was cancelled. The page adds it to the dropdown and selects it. When this is null the
-  /// link is inactive.
+  /// Called when Create Category is picked at the top of the category dropdown. Connect opens the add popup and
+  /// returns the category the server made, or null if the popup was cancelled. The page adds it to the dropdown and
+  /// selects it. When this is null the dropdown has no Create Category.
   final Future<Category?> Function()? onNewCategory;
 
   const NewBoxPage({
@@ -44,7 +44,7 @@ class NewBoxPage extends StatefulWidget {
 }
 
 class _NewBoxPageState extends State<NewBoxPage> {
-  // The category list, which grows when the employee adds one with "+ New category"
+  // The category list, which grows when the employee adds one with Create Category
   late List<Category> _categories = widget.categories;
 
   // The form's memory. Null means the employee hasn't chosen yet.
@@ -97,6 +97,20 @@ class _NewBoxPageState extends State<NewBoxPage> {
       _since = DateTime(picked.year, picked.month, picked.day);
       _sinceText.text = formatDate(_since);
     });
+  }
+
+  // The dropdown value of Create Category. Category ids start at 1, so it can't be a real one.
+  static const _createCategory = -1;
+
+  // A pick in the category dropdown. Create Category isn't a choice: the dropdown goes back to what was chosen, and
+  // the add popup opens.
+  void _pickCategory(int? id) {
+    if (id != _createCategory) {
+      setState(() => _categoryId = id);
+      return;
+    }
+    setState(() => _categoryPicks++);
+    _newCategory();
   }
 
   // Opens the add popup. The new category joins the list in name order and is chosen right away.
@@ -193,7 +207,7 @@ class _NewBoxPageState extends State<NewBoxPage> {
               const Text('New box', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Text(
-                'The box ID and QR code are created when you save',
+                'A box is given a unique ID and QR code upon creation',
                 style: TextStyle(fontSize: 14, color: AppColors.ink2),
               ),
             ],
@@ -207,28 +221,8 @@ class _NewBoxPageState extends State<NewBoxPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Category, with the link that opens the add popup
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const FieldLabel('Category *'),
-            InkWell(
-              onTap: widget.onNewCategory == null || _saving ? null : _newCategory,
-              borderRadius: BorderRadius.circular(4),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
-                child: Text(
-                  '+ New category',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: widget.onNewCategory == null ? AppColors.ink3 : AppColors.ink,
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+        // Category, with Create Category at the top of the list, which opens the add popup
+        const FieldLabel('Category *'),
         DropdownButtonFormField<int>(
           // A new key makes the dropdown start over from [_categoryId], which initialValue alone doesn't do
           key: ValueKey('category-$_categoryPicks'),
@@ -237,10 +231,15 @@ class _NewBoxPageState extends State<NewBoxPage> {
           hint: const Text('Choose a category'),
           decoration: InputDecoration(errorText: _submitted && _categoryId == null ? 'Choose a category.' : null),
           items: [
+            if (widget.onNewCategory != null)
+              const DropdownMenuItem(
+                value: _createCategory,
+                child: Text('Create Category', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
             for (final c in _categories)
               DropdownMenuItem(value: c.id, child: Text(c.symbol == null ? c.name : '${c.symbol} ${c.name}')),
           ],
-          onChanged: (id) => setState(() => _categoryId = id),
+          onChanged: _saving ? null : _pickCategory,
         ),
         const SizedBox(height: 18),
 
@@ -251,7 +250,6 @@ class _NewBoxPageState extends State<NewBoxPage> {
           onTap: _pickDate,
           decoration: const InputDecoration(suffixIcon: Icon(Icons.calendar_today_outlined, size: 20)),
         ),
-        const Hint('Defaults to today. Set an earlier date for a box that was already in storage.'),
         const SizedBox(height: 18),
 
         const FieldLabel('Building *'),
@@ -282,11 +280,12 @@ class _NewBoxPageState extends State<NewBoxPage> {
                     textCapitalization: TextCapitalization.characters,
                     inputFormatters: shelfLetterRules,
                     decoration: InputDecoration(
+                      // Italic, like every hint (theme.dart)
+                      hintText: 'e.g. A, AB, XYZ',
                       errorText: _submitted && _shelfLetter.text.isEmpty ? 'Enter 1 to 3 letters' : null,
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
-                  const Hint('One to three uppercase letters, such as A, AB, or ABC'),
                 ],
               ),
             ),
@@ -335,11 +334,10 @@ class _NewBoxPageState extends State<NewBoxPage> {
           controller: _notes,
           minLines: 3,
           maxLines: 5,
-          decoration: const InputDecoration(hintText: 'Anything staff should know about this box…'),
         ),
         const SizedBox(height: 18),
 
-        const NoteBox('New boxes start as Racked. After saving, the box page opens, where every field can be changed.'),
+        const NoteBox('Fields can be changed after creation. New boxes begin racked.'),
       ],
     );
   }

@@ -143,24 +143,18 @@ class _BoxesPageState extends State<BoxesPage> {
     );
   }
 
-  // "Coats: 6 racked boxes, plus 1 unracked", worked out from the rows on screen
+  // "Coats: 6 racked, 1 unracked", worked out from the rows on screen. A Racked or Unracked filter shows only its count.
   String _subtitle() {
     final boxes = widget.boxes;
     if (boxes == null) return '';
 
-    String count(int n, String word) => '$n $word box${n == 1 ? '' : 'es'}';
     final racked = boxes.where((b) => b.isRacked).length;
     final unracked = boxes.length - racked;
-
-    final String what;
-    switch (_query.rack) {
-      case RackFilter.racked:
-        what = count(racked, 'racked');
-      case RackFilter.unracked:
-        what = count(unracked, 'unracked');
-      case RackFilter.all:
-        what = unracked == 0 ? count(racked, 'racked') : '${count(racked, 'racked')}, plus $unracked unracked';
-    }
+    final what = switch (_query.rack) {
+      RackFilter.racked => '$racked racked',
+      RackFilter.unracked => '$unracked unracked',
+      RackFilter.all => '$racked racked, $unracked unracked',
+    };
 
     final id = _query.categoryId;
     final named = widget.categories.where((c) => c.id == id);
@@ -342,7 +336,7 @@ class BoxRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${box.building.name} · Shelf ${box.shelfLetter}, Level ${box.shelfLevel}',
+                      '${box.building.name} · ${box.shelfLetter}-${box.shelfLevel}',
                       style: TextStyle(fontSize: 14, color: AppColors.ink2),
                     ),
                   ],

@@ -57,9 +57,9 @@ class _MasterLoginPageState extends State<MasterLoginPage> {
       };
 
   String get _subtitle => switch (widget.mode) {
-        MasterLoginMode.masterToggle => 'Sign in with the Master account to unlock Master-only pages.',
-        MasterLoginMode.signIn => 'Sign in with the Master account to use IMP on this tablet.',
-        MasterLoginMode.newTablet => 'Sign in with the Master account to add this tablet.',
+        MasterLoginMode.masterToggle => 'Sign in with the Master Account to unlock Master-only pages.',
+        MasterLoginMode.signIn => 'Sign in with the Master Account to use IMP on this tablet.',
+        MasterLoginMode.newTablet => 'Sign in with the Master Account to add this tablet.',
       };
 
   String get _buttonLabel => _askTabletName ? 'Set up Tablet' : 'Sign In';

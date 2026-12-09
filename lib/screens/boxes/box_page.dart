@@ -157,7 +157,7 @@ class _BoxPageState extends State<BoxPage> {
     final confirmed = await showConfirmPopup(
       context,
       title: 'Delete Box ${boxNumber(widget.box.id)}?',
-      message: 'The box is hidden from search, the dashboard, and alerts. Only the Master account '
+      message: 'The box is hidden from search, the dashboard, and alerts. Only the Master Account '
           'can restore it or delete it permanently from Deleted Items.',
       confirmLabel: 'Delete box',
     );
@@ -552,7 +552,7 @@ class _BoxPageState extends State<BoxPage> {
             if (box.storedTooLong) const _Tag('Stored too long'),
           ],
         ),
-        _CardHint('In storage since ${_date(box.rackedSince)}. Re-racking can reset it.'),
+        _CardHint('In storage since ${_date(box.rackedSince)}.'),
       ],
     );
   }

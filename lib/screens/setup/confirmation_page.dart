@@ -48,7 +48,7 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
         children: [
           const NoteBox('Review and confirm setup below.'),
           if (_error != null) ErrorBox(_error!),
-          const _SectionTitle('Master account'),
+          const _SectionTitle('Master Account'),
           _SummaryRow(label: 'Email', value: widget.data.masterEmail),
           _SummaryRow(label: 'Password', value: widget.data.masterPassword, secret: true),
           Divider(height: 24, color: AppColors.line),

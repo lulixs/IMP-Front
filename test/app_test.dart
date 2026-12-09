@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -6,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:imp_app/api/token_store.dart';
+import 'package:imp_app/appearance.dart';
 import 'package:imp_app/main.dart';
+import 'package:imp_app/theme.dart';
 import 'package:imp_app/screens/dashboard/dashboard_page.dart';
 import 'package:imp_app/screens/login/employee_login_page.dart';
 import 'package:imp_app/screens/login/master_login_page.dart';
@@ -24,10 +27,14 @@ class FakeServer {
   static const _names = {1: 'Daniel Finkle', 4: 'Grace Kim'};
   static const _pins = {1: '111111', 4: '444444'};
 
+  /// Set to hold back the reply to `GET /api/settings` until it completes, like a slow network.
+  Completer<void>? settingsGate;
+
   FakeServer({this.isSetUp = true});
 
   late final client = MockClient((request) async {
     requests.add('${request.method} ${request.url.path}');
+    if (request.url.path == '/api/settings') await settingsGate?.future;
     final body = request.body.isEmpty ? <String, dynamic>{} : jsonDecode(request.body) as Map<String, dynamic>;
     final masterOk = body['email'] == 'manager@example.com' && body['password'] == 'master123';
     http.Response json(Object value, [int status = 200]) => http.Response(jsonEncode(value), status);
@@ -86,7 +93,11 @@ class FakeServer {
 }
 
 void main() {
-  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    // The look is shared by the whole app, so a test that ended signed in would leave its theme for the next
+    appearance.reset();
+  });
 
   final fields = find.byType(TextFormField);
   final tokens = TokenStore();
@@ -242,6 +253,22 @@ void main() {
       expect(signedInName(tester), 'Daniel Finkle');
       expect(server.activeEmployeeId, 1);
       expect(canGoBack(tester), isFalse);
+    });
+
+    testWidgets('The PIN screen stays dark until the dashboard opens in the employee\'s theme', (tester) async {
+      final server = FakeServer()..settingsGate = Completer<void>();
+      await startApp(tester, server, saved: {'deviceToken': 'device-abc'});
+
+      // Signed in, with the preferences loaded and the store's settings still on their way
+      await enterPin(tester, '111111');
+      expect(server.requests, contains('GET /api/preferences'));
+      expect(find.byType(EmployeeLoginPage), findsOneWidget);
+      expect(AppColors.page, AppPalette.signedOut.page, reason: 'not the light colors yet');
+
+      server.settingsGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(AppColors.page, AppPalette.rift.page);
     });
 
     testWidgets('Signs in whoever is picked, and a restart opens the dashboard as them', (tester) async {

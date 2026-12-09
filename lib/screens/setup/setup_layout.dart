@@ -24,7 +24,7 @@ class SetupLayout extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 40),
             child: Column(
               children: [
-                const Logo(width: 400),
+                const Logo(width: 480, heightShare: 0.255),
                 const SizedBox(height: 24),
                 const Text('Set up RIFT', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 14),

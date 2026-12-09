@@ -6,6 +6,7 @@ import '../appearance.dart';
 import '../idle_sign_out.dart';
 import '../screens/accounts/accounts_screen.dart';
 import '../screens/alerts/alerts_screen.dart';
+import '../screens/audit_log/audit_log_screen.dart';
 import '../screens/boxes/boxes_screen.dart';
 import '../screens/buildings/buildings_screen.dart';
 import '../screens/categories/categories_screen.dart';
@@ -13,16 +14,29 @@ import '../screens/dashboard/dashboard_page.dart';
 import '../screens/deleted_items/deleted_items_screen.dart';
 import '../screens/login/master_login_page.dart';
 import '../screens/scanner/scanner_page.dart';
-import '../screens/settings/settings_page.dart';
+import '../screens/settings/preferences_page.dart';
+import '../screens/settings/store_settings_page.dart';
 import '../session.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'press_fill.dart';
 import 'rift_logo.dart';
 
-/// Every page the sidebar can open. Settings has no item in the list: the name card at the bottom opens it. Alerts has
-/// none either: the bottom bar's Alerts button opens it.
-enum Section { dashboard, boxes, categories, accounts, buildings, devices, deleted, audit, settings, alerts }
+/// Every page the sidebar can open. Preferences has no item in the list: the name card at the bottom opens it. Alerts
+/// has none either: the bottom bar's Alerts button opens it.
+enum Section {
+  dashboard,
+  boxes,
+  categories,
+  accounts,
+  buildings,
+  devices,
+  deleted,
+  audit,
+  storeSettings,
+  preferences,
+  alerts,
+}
 
 const _mainItems = [
   (Section.dashboard, 'Dashboard', Icons.grid_view_outlined),
@@ -36,6 +50,7 @@ const _masterItems = [
   (Section.devices, 'Devices', Icons.tablet_android_outlined),
   (Section.deleted, 'Deleted Items', Icons.delete_outline),
   (Section.audit, 'Audit Log', Icons.description_outlined),
+  (Section.storeSettings, 'Store Settings', Icons.settings_outlined),
 ];
 
 /// The frame around the main pages: sidebar on the left, the page in the middle,
@@ -44,9 +59,10 @@ const _masterItems = [
 ///
 /// The card at the bottom of the sidebar shows who is signed in. Its Master tag turns
 /// Master mode on after a popup and a Master sign-in, or off after just the popup, tapping the name opens
-/// Settings, and Switch user goes back to the PIN screen. While Master mode is off, tapping a locked
-/// Master-only item opens the same popup. Scan opens the QR scanner. Dashboard, Boxes, Categories, Accounts, Buildings
-/// and Deleted Items in the sidebar open their pages, and Search opens Boxes with the search field ready to type in.
+/// Preferences, and Switch user goes back to the PIN screen. While Master mode is off, tapping a locked
+/// Master-only item opens the same popup. Scan opens the QR scanner. Dashboard, Boxes, Categories, Accounts, Buildings,
+/// Deleted Items, Audit Log, and Store Settings in the sidebar open their pages, and Search opens Boxes with the search
+/// field ready to type in.
 /// Alerts opens the Alerts page, with a badge counting the boxes stored too long (the Session's alertCount, set when
 /// the dashboard or the Alerts page loads). The other sidebar items don't do anything yet.
 class AppShell extends StatelessWidget {
@@ -117,7 +133,7 @@ class AppShell extends StatelessWidget {
 
 /// Opens a sidebar page in place of the current one, so Back from a box goes to the list and the stack
 /// doesn't grow every time the employee switches pages. Dashboard, Boxes, Accounts, Buildings, Categories, Deleted
-/// Items, Settings, and Alerts exist so far.
+/// Items, Audit Log, Store Settings, Preferences, and Alerts exist so far.
 /// [focusSearch] puts the cursor in the Boxes search field (the Search button).
 void _showSection(BuildContext context, Session session, Section section, {bool focusSearch = false}) {
   final api = ApiScope.of(context);
@@ -129,7 +145,9 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
     Section.accounts => AccountsScreen(api: api, session: session),
     Section.buildings => BuildingsScreen(api: api, session: session),
     Section.deleted => DeletedItemsScreen(api: api, session: session),
-    Section.settings => SettingsPage(api: api, session: session),
+    Section.audit => AuditLogScreen(api: api, session: session),
+    Section.storeSettings => StoreSettingsPage(api: api, session: session),
+    Section.preferences => PreferencesPage(api: api, session: session),
     Section.alerts => AlertsScreen(api: api, session: session),
     _ => throw ArgumentError('No page for $section yet'),
   };
@@ -139,9 +157,40 @@ void _showSection(BuildContext context, Session session, Section section, {bool 
   navigator.pushReplacement(MaterialPageRoute<void>(builder: (_) => page));
 }
 
-/// Opens the Settings page in place of the current one, the same as tapping the name card in the sidebar. The
-/// Accounts page's Store settings card uses it.
-void openSettings(BuildContext context, Session session) => _showSection(context, session, Section.settings);
+/// Asks to turn Master mode on, then opens the Master sign-in (D-094), the same as the Master tag and the locked
+/// sidebar items. Completes with true once Master mode is on, and false if the popup or the sign-in was cancelled.
+///
+/// Session turns Master mode on once the server accepts the sign-in, and the screen closes itself. A refused sign-in
+/// shows the server's sentence there. The screen is dark like the other sign-in screens, in the employee's own theme
+/// (D-243).
+Future<bool> askToTurnOnMasterMode(BuildContext context, Session session) async {
+  if (session.masterMode) return true;
+  final confirmed = await showConfirmPopup(
+    context,
+    title: 'Turn on Master mode?',
+    message: 'Master mode unlocks Accounts, Buildings, Devices, Deleted Items, the Audit Log, and Store Settings on '
+        'this tablet. '
+        'You will sign in with the Master Account next.',
+    confirmLabel: 'Turn on',
+  );
+  if (!confirmed || !context.mounted) return false;
+
+  appearance.useDark();
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (pageContext) => MasterLoginPage(
+        mode: MasterLoginMode.masterToggle,
+        onSignIn: (email, password, _) async {
+          final error = await session.turnOnMasterMode(email, password);
+          if (error == null && pageContext.mounted) Navigator.of(pageContext).pop();
+          return error;
+        },
+      ),
+    ),
+  );
+  appearance.endDark();
+  return session.masterMode;
+}
 
 class _Sidebar extends StatelessWidget {
   final Session session;
@@ -167,7 +216,7 @@ class _Sidebar extends StatelessWidget {
             child: _UserCard(
               session: session,
               onMasterTag: () => _toggleMasterMode(context),
-              onSettings: () => _openSettings(context),
+              onPreferences: () => _openPreferences(context),
               onSwitchUser: () => _switchUser(context),
             ),
           ),
@@ -198,7 +247,8 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
         ),
-        // Locked while Master mode is off. Tapping a locked one offers to turn Master mode on (D-094).
+        // Locked while Master mode is off. Tapping a locked one offers to turn Master mode on (D-094), and opens
+        // its page once Master mode is on.
         for (final (i, item) in _masterItems.indexed)
           _NavItem(
             item.$2,
@@ -206,15 +256,15 @@ class _Sidebar extends StatelessWidget {
             first: i == 0,
             active: active == item.$1,
             locked: !session.masterMode,
-            onTap: session.masterMode ? _tapFor(context, item.$1) : () => _toggleMasterMode(context),
+            onTap: session.masterMode ? _tapFor(context, item.$1) : () => _unlockAndOpen(context, item.$1),
           ),
       ],
     );
   }
 
-  /// What tapping an item does. Dashboard, Boxes, Categories, Accounts, Buildings, and Deleted Items (the last
-  /// three Master mode only) open their pages, and the current page's item just closes the drawer. The other
-  /// items aren't built yet.
+  /// What tapping an item does. Dashboard, Boxes, Categories, Accounts, Buildings, Deleted Items, Audit Log, and Store
+  /// Settings (the last five Master mode only) open their pages, and the current page's item just closes the drawer.
+  /// The other items aren't built yet.
   VoidCallback? _tapFor(BuildContext context, Section section) {
     const built = {
       Section.dashboard,
@@ -223,6 +273,8 @@ class _Sidebar extends StatelessWidget {
       Section.accounts,
       Section.buildings,
       Section.deleted,
+      Section.audit,
+      Section.storeSettings,
     };
     if (!built.contains(section)) return null;
     return () {
@@ -234,52 +286,40 @@ class _Sidebar extends StatelessWidget {
     };
   }
 
+  /// Turns Master mode on for a locked Master-only item, then opens its page, so the employee doesn't have to tap
+  /// it again. Items that aren't built yet (Devices) just unlock.
+  Future<void> _unlockAndOpen(BuildContext context, Section section) async {
+    await _toggleMasterMode(context);
+    if (session.masterMode && context.mounted) _tapFor(context, section)?.call();
+  }
+
   /// Asks first, then turns Master mode the other way, through the server. Turning it on also needs the
   /// Master account to sign in (D-094), and only happens once the server accepts it. Turning it off ends
   /// as soon as the popup is confirmed and the server agrees. Cancel at any step leaves it as it was.
   Future<void> _toggleMasterMode(BuildContext context) async {
-    final turnOn = !session.masterMode;
-    final confirmed = await showConfirmPopup(
-      context,
-      title: turnOn ? 'Turn on Master mode?' : 'Turn off Master mode?',
-      message: turnOn
-          ? 'Master mode unlocks Accounts, Buildings, Devices, Deleted Items, and the Audit Log on this tablet. '
-              'You will sign in with the Master account next.'
-          : 'Master-only pages lock again on this tablet.',
-      confirmLabel: turnOn ? 'Turn on' : 'Turn off',
-    );
-    if (!confirmed) return;
-    if (!turnOn) {
-      try {
-        await session.turnOffMasterMode();
-      } on ApiException catch (e) {
-        // Master mode stays on, and the bar at the bottom says why.
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-      }
+    if (!session.masterMode) {
+      await askToTurnOnMasterMode(context, session);
       return;
     }
-    if (!context.mounted) return;
-
-    // Session turns Master mode on once the server accepts the sign-in, and the screen closes itself.
-    // A refused sign-in shows the server's sentence there. Cancel or the back button leave it off.
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (pageContext) => MasterLoginPage(
-          mode: MasterLoginMode.masterToggle,
-          onSignIn: (email, password, _) async {
-            final error = await session.turnOnMasterMode(email, password);
-            if (error == null && pageContext.mounted) Navigator.of(pageContext).pop();
-            return error;
-          },
-        ),
-      ),
+    final confirmed = await showConfirmPopup(
+      context,
+      title: 'Turn off Master mode?',
+      message: 'Master-only pages lock again on this tablet.',
+      confirmLabel: 'Turn off',
     );
+    if (!confirmed) return;
+    try {
+      await session.turnOffMasterMode();
+    } on ApiException catch (e) {
+      // Master mode stays on, and the bar at the bottom says why.
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
-  /// Opens Settings, or just closes the drawer if Settings is already open.
-  void _openSettings(BuildContext context) {
-    if (active != Section.settings) {
-      _showSection(context, session, Section.settings);
+  /// Opens Preferences, or just closes the drawer if Preferences is already open.
+  void _openPreferences(BuildContext context) {
+    if (active != Section.preferences) {
+      _showSection(context, session, Section.preferences);
     } else if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
       Navigator.of(context).pop();
     }
@@ -306,17 +346,17 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
-/// The card at the bottom of the sidebar: the Master tag, then the signed-in employee, which opens Settings, and
+/// The card at the bottom of the sidebar: the Master tag, then the signed-in employee, which opens Preferences, and
 /// Switch user.
 class _UserCard extends StatelessWidget {
   final Session session;
   final VoidCallback onMasterTag;
-  final VoidCallback onSettings;
+  final VoidCallback onPreferences;
   final VoidCallback onSwitchUser;
   const _UserCard({
     required this.session,
     required this.onMasterTag,
-    required this.onSettings,
+    required this.onPreferences,
     required this.onSwitchUser,
   });
 
@@ -361,13 +401,13 @@ class _UserCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          // The nameplate: tapping the picture or the name opens Settings.
+          // The nameplate: tapping the picture or the name opens Preferences.
           Material(
             color: Colors.transparent,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: onSettings,
+              onTap: onPreferences,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
                 child: Column(
@@ -385,9 +425,11 @@ class _UserCard extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.settings_outlined, size: 13, color: AppColors.sidebarMuted),
+                        Icon(Icons.tune, size: 13, color: AppColors.sidebarMuted),
                         const SizedBox(width: 4),
-                        Flexible(child: Text('Settings', style: TextStyle(fontSize: 12, color: AppColors.sidebarMuted))),
+                        Flexible(
+                          child: Text('Preferences', style: TextStyle(fontSize: 12, color: AppColors.sidebarMuted)),
+                        ),
                       ],
                     ),
                   ],
@@ -557,7 +599,7 @@ class _BottomButton extends StatelessWidget {
                 textColor: AppColors.onAlert,
                 largeSize: 20,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w700),
                 offset: const Offset(8, -6),
                 child: Icon(icon, size: 28, color: AppColors.ink),
               ),

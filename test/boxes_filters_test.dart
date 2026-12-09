@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imp_app/models/box.dart';
 import 'package:imp_app/models/box_query.dart';
 import 'package:imp_app/models/category.dart';
 import 'package:imp_app/screens/boxes/boxes_page.dart';
 import 'package:imp_app/theme.dart';
+
+import 'box_test_support.dart';
 
 void main() {
   // Every search or filter the page reported, in order
@@ -11,7 +14,7 @@ void main() {
 
   setUp(() => queries = []);
 
-  Future<void> showPage(WidgetTester tester) async {
+  Future<void> showPage(WidgetTester tester, {List<Box> boxes = const []}) async {
     tester.view.physicalSize = const Size(1400, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -25,7 +28,7 @@ void main() {
               Category(id: 1, name: 'Coats', symbol: null),
               Category(id: 2, name: 'Christmas', symbol: '🎄'),
             ],
-            boxes: const [],
+            boxes: boxes,
             loading: false,
             error: null,
             onQueryChanged: queries.add,
@@ -50,6 +53,35 @@ void main() {
   final category = find.byType(DropdownButtonFormField<int>);
   final rack = find.byType(DropdownButtonFormField<RackFilter>);
   final sort = find.byType(DropdownButtonFormField<BoxSort>);
+
+  group('subtitle', () {
+    // Three racked and one unracked, all in Coats
+    final boxes = [box(id: 1), box(id: 2), box(id: 3), box(id: 4, racked: false)];
+
+    testWidgets('names the category, then the racked and unracked counts', (tester) async {
+      await showPage(tester, boxes: boxes);
+      expect(find.text('All categories: 3 racked, 1 unracked'), findsOneWidget);
+
+      await pick(tester, category, 'Coats');
+      expect(find.text('Coats: 3 racked, 1 unracked'), findsOneWidget);
+    });
+
+    testWidgets('shows both counts even when one is 0', (tester) async {
+      await showPage(tester, boxes: [box(id: 1), box(id: 2)]);
+
+      expect(find.text('All categories: 2 racked, 0 unracked'), findsOneWidget);
+    });
+
+    testWidgets('the Racked and Unracked filters show only their own count', (tester) async {
+      await showPage(tester, boxes: boxes);
+
+      await pick(tester, rack, 'Racked');
+      expect(find.text('All categories: 3 racked'), findsOneWidget);
+
+      await pick(tester, rack, 'Unracked');
+      expect(find.text('All categories: 1 unracked'), findsOneWidget);
+    });
+  });
 
   group('typing', () {
     testWidgets('asks 300 ms after the last key, not before', (tester) async {

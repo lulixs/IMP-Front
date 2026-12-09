@@ -198,8 +198,10 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
             data.employeeName,
             data.employeePin,
           );
-          if (await _startSession()) {
-            _openDashboard(Session(employeeId: result.employee.id, employeeName: result.employee.name, auth: _auth));
+          final preferences = await _startSession();
+          if (preferences != null) {
+            final session = Session(employeeId: result.employee.id, employeeName: result.employee.name, auth: _auth);
+            _openDashboard(session, preferences);
           }
           return null; // it worked, return no error message
         } on ApiException catch (e) {
@@ -249,8 +251,10 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
       onSignIn: (employeeId, pin) async {
         try {
           final result = await _auth.signIn(employeeId, pin);
-          if (await _startSession()) {
-            _openDashboard(Session(employeeId: result.employee.id, employeeName: result.employee.name, auth: _auth));
+          final preferences = await _startSession();
+          if (preferences != null) {
+            final session = Session(employeeId: result.employee.id, employeeName: result.employee.name, auth: _auth);
+            _openDashboard(session, preferences);
           }
           return null;
         } on ApiException catch (e) {
@@ -264,29 +268,37 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
   /// - their theme and box number style (GET /api/preferences). If they can't be loaded, the app carries on with
   ///   the defaults: it still works, just not in their colors.
   /// - the store's idle sign-out time (GET /api/settings), then starts the idle timer. If the time can't be
-  ///   loaded, the timer uses 5 minutes, the setting's default.
-  /// False only when a reply had a token code, which means ApiClient has already opened another screen, so the
-  /// caller stops there.
-  Future<bool> _startSession() async {
+  ///   loaded, the timer uses 5 minutes, the setting's default. The same reply brings the store's default tablet theme.
+  /// Completes with the preferences for [_openDashboard], which applies them as the dashboard opens. Applying
+  /// them here would turn the sign-in screen to the employee's light colors while the settings load. Null only
+  /// when a reply had a token code, which means ApiClient has already opened another screen, so the caller stops
+  /// there.
+  Future<Preferences?> _startSession() async {
+    Preferences preferences;
     try {
-      appearance.apply(await _settings.preferences());
+      preferences = await _settings.preferences();
     } on ApiException catch (e) {
-      if (e.code != null) return false;
+      if (e.code != null) return null;
       // Signed in now, so leave the signed-out look for a new employee's defaults
-      appearance.apply(Preferences.defaults);
+      preferences = Preferences.defaults;
     }
     try {
-      _idle.timeout = Duration(minutes: (await _settings.settings()).idleTimeoutMinutes);
+      final settings = await _settings.settings();
+      _idle.timeout = Duration(minutes: settings.idleTimeoutMinutes);
+      // Changed on another tablet, perhaps. The sign-in screens use it once this employee signs out
+      await rememberDefaultTabletTheme(settings.defaultTabletTheme, tokens: _tokens);
     } on ApiException catch (e) {
-      if (e.code != null) return false;
+      if (e.code != null) return null;
     }
     _idle.start();
-    return true;
+    return preferences;
   }
 
-  /// Opens the dashboard for a new sign-in, with nothing behind it.
-  void _openDashboard(Session session) {
+  /// Opens the dashboard for a new sign-in, with nothing behind it, in the employee's theme. The theme changes in
+  /// the same frame the dashboard covers the screen, so the sign-in screen is never seen in the light colors.
+  void _openDashboard(Session session, Preferences preferences) {
     _session = session;
+    appearance.apply(preferences);
     openFresh(DashboardPage(api: _api, session: session));
   }
 
@@ -308,8 +320,9 @@ class _ImpAppState extends State<ImpApp> with WidgetsBindingObserver {
       // ApiClient has opened employee sign-in, so there is no dashboard to open.
       if (e.code != null) return;
     }
-    if (await _startSession()) {
-      _openDashboard(Session(employeeId: employee.id, employeeName: employee.name, auth: _auth));
+    final preferences = await _startSession();
+    if (preferences != null) {
+      _openDashboard(Session(employeeId: employee.id, employeeName: employee.name, auth: _auth), preferences);
     }
   }
 }

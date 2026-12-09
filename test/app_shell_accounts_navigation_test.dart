@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imp_app/appearance.dart';
+import 'package:imp_app/models/preferences.dart';
 import 'package:imp_app/screens/accounts/accounts_page.dart';
 import 'package:imp_app/screens/dashboard/dashboard_page.dart';
-import 'package:imp_app/screens/settings/settings_page.dart';
+import 'package:imp_app/screens/login/master_login_page.dart';
 import 'package:imp_app/session.dart';
 import 'package:imp_app/theme.dart';
 import 'package:imp_app/widgets/press_fill.dart';
@@ -51,19 +53,6 @@ void main() {
       expect(find.byType(DashboardPage), findsNothing);
       expect(s.count('GET', '/api/employees'), 1);
       expect(find.byType(AccountRow), findsNWidgets(5));
-    });
-
-    testWidgets("the Store settings card's Open Settings opens the Settings page in its place", (tester) async {
-      await showDashboard(tester);
-      await tester.tap(item('Accounts'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Open Settings'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(SettingsPage), findsOneWidget);
-      expect(find.byType(AccountsPage), findsNothing);
-      expect(canPop(tester), isFalse);
     });
 
     testWidgets('moves the highlight to Accounts', (tester) async {
@@ -128,15 +117,15 @@ void main() {
     testWidgets('the Master only items that are not built yet still do nothing', (tester) async {
       await showDashboard(tester);
 
-      for (final label in ['Devices', 'Audit Log']) {
-        expect(tester.widget<PressFill>(item(label)).onTap, isNull, reason: label);
-      }
+      expect(tester.widget<PressFill>(item('Devices')).onTap, isNull);
     });
 
-    testWidgets('Accounts has an action', (tester) async {
+    testWidgets('Accounts and Audit Log have an action', (tester) async {
       await showDashboard(tester);
 
-      expect(tester.widget<PressFill>(item('Accounts')).onTap, isNotNull);
+      for (final label in ['Accounts', 'Audit Log']) {
+        expect(tester.widget<PressFill>(item(label)).onTap, isNotNull, reason: label);
+      }
     });
   });
 
@@ -163,6 +152,63 @@ void main() {
       expect(find.byType(DashboardPage), findsOneWidget);
       expect(find.byType(AccountsPage), findsNothing);
       expect(s.count('GET', '/api/employees'), 0);
+    });
+
+    Future<void> openMasterSignIn(WidgetTester tester) async {
+      await tester.tap(item('Accounts'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MasterLoginPage), findsOneWidget);
+    }
+
+    testWidgets('signing in with the Master account opens the Accounts page, with no second tap', (tester) async {
+      final s = await showDashboard(tester, master: false);
+      final session = tester.widget<DashboardPage>(find.byType(DashboardPage)).session;
+      await openMasterSignIn(tester);
+
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'store@example.org');
+      await tester.enterText(fields.at(1), 'master123');
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+      await tester.pumpAndSettle();
+
+      expect(session.masterMode, isTrue);
+      expect(find.byType(MasterLoginPage), findsNothing);
+      expect(find.byType(AccountsPage), findsOneWidget);
+      expect(find.byType(DashboardPage), findsNothing);
+      expect(highlighted(tester, 'Accounts'), isTrue);
+      expect(canPop(tester), isFalse);
+      expect(s.count('GET', '/api/employees'), 1);
+    });
+
+    testWidgets('Cancel on the Master sign-in stays on the dashboard', (tester) async {
+      final s = await showDashboard(tester, master: false);
+      await openMasterSignIn(tester);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(find.byType(AccountsPage), findsNothing);
+      expect(s.count('GET', '/api/employees'), 0);
+    });
+
+    testWidgets("the Master sign-in is the dark version of the employee's theme, until it closes", (tester) async {
+      addTearDown(appearance.reset);
+      for (final theme in AppTheme.values) {
+        appearance.apply(Preferences(theme: theme, boxNumberFormat: BoxNumberFormat.short));
+        await showDashboard(tester, master: false);
+        await openMasterSignIn(tester);
+
+        final page = find.descendant(of: find.byType(MasterLoginPage), matching: find.byType(Scaffold));
+        expect(tester.widget<Scaffold>(page).backgroundColor, theme.dark.page, reason: theme.label);
+        expect(AppColors.logo.outline, theme.palette.logo.outline, reason: 'the same five colors');
+
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+        await tester.pumpAndSettle();
+        expect(AppColors.page, theme.palette.page, reason: theme.label);
+      }
     });
   });
 

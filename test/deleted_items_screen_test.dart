@@ -94,13 +94,21 @@ void main() {
     expect(find.text('Deleted Items'), findsWidgets); // the title, and the sidebar item
     expect(find.text('Box #20'), findsOneWidget);
     expect(find.text('🐣 Easter'), findsOneWidget);
-    expect(find.text('Processing Center · Shelf A, Level 2'), findsNWidgets(2));
+    expect(find.text('Processing Center · A-2'), findsNWidgets(2));
     expect(find.text('Deleted 12/05/26 by Daniel Finkle'), findsOneWidget);
     expect(find.text('Box #19'), findsOneWidget);
     expect(find.text('Gems'), findsOneWidget, reason: 'a category with no emoji shows just its name');
     expect(find.text('Deleted 11/29/26 by Thomas Anos'), findsOneWidget);
     expect(find.text('Restore'), findsNWidgets(2));
     expect(find.text('Delete permanently'), findsNothing, reason: 'permanent delete is a next goal');
+  });
+
+  testWidgets('Says only that permanent delete isn\'t built yet, with no line under the title', (tester) async {
+    await showScreen(tester);
+
+    expect(find.text('Items cannot be permanently deleted yet.'), findsOneWidget);
+    expect(find.textContaining('Master only'), findsNothing);
+    expect(find.textContaining('Only deleted boxes appear here'), findsNothing);
   });
 
   testWidgets('Keeps the server\'s order, most recently deleted first', (tester) async {

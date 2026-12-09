@@ -8,7 +8,7 @@ import 'category_dialog.dart';
 
 /// Opens the "New category" popup and sends `POST /api/categories` (IMP-Back docs/api/categories.md).
 /// Returns the category the server made, or null if the popup was cancelled. Used by the Categories page and by
-/// New Box's "+ New category" link, so both behave the same.
+/// New Box's Create Category, so both behave the same.
 ///
 /// If the server says no (a name already taken, a blank name), the popup stays open with the sentence.
 Future<Category?> showAddCategory(BuildContext context, ApiClient api, {required String screen}) {

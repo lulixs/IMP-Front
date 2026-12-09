@@ -185,7 +185,7 @@ void main() {
 
     testWidgets('Coming back from another screen loads the counts again', (tester) async {
       await showWithNavigation(tester);
-      expect(find.text('6 racked boxes in 1 category.'), findsOneWidget);
+      expect(find.text('6 racked boxes in 1 category'), findsOneWidget);
 
       // Open a screen on top (like Scan, then a box), change the data, and come back
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
@@ -196,7 +196,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(calls, 2);
-      expect(find.text('2 racked boxes in 1 category.'), findsOneWidget);
+      expect(find.text('2 racked boxes in 1 category'), findsOneWidget);
     });
 
     testWidgets('Pulling down loads the counts again', (tester) async {
@@ -206,7 +206,7 @@ void main() {
       await pullDown(tester);
 
       expect(calls, 2);
-      expect(find.text('2 racked boxes in 1 category.'), findsOneWidget);
+      expect(find.text('2 racked boxes in 1 category'), findsOneWidget);
     });
 
     testWidgets('A failed reload keeps the numbers on screen and shows the server\'s sentence', (tester) async {
@@ -217,7 +217,7 @@ void main() {
         await pullDown(tester);
 
         expect(calls, 2);
-        expect(find.text('6 racked boxes in 1 category.'), findsOneWidget, reason: 'the old numbers stay');
+        expect(find.text('6 racked boxes in 1 category'), findsOneWidget, reason: 'the old numbers stay');
         expect(find.text("Couldn't load the dashboard"), findsNothing, reason: 'no error page over the numbers');
         expect(find.text('The server is busy.'), findsOneWidget);
       });
@@ -252,11 +252,11 @@ void main() {
 
       expect(requests, 2);
       expect(find.byType(RefreshProgressIndicator), findsOneWidget, reason: 'the pull indicator spins');
-      expect(find.text('6 racked boxes in 1 category.'), findsOneWidget, reason: 'the old numbers are not cleared');
+      expect(find.text('6 racked boxes in 1 category'), findsOneWidget, reason: 'the old numbers are not cleared');
 
       gate.complete();
       await tester.pumpAndSettle();
-      expect(find.text('2 racked boxes in 1 category.'), findsOneWidget);
+      expect(find.text('2 racked boxes in 1 category'), findsOneWidget);
     });
 
     testWidgets('After the first load failed, coming back tries again', (tester) async {
@@ -272,7 +272,7 @@ void main() {
         navigator.pop();
         await tester.pumpAndSettle();
 
-        expect(find.text('6 racked boxes in 1 category.'), findsOneWidget);
+        expect(find.text('6 racked boxes in 1 category'), findsOneWidget);
       });
     });
   });

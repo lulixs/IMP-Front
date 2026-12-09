@@ -87,10 +87,18 @@ class FakeAccountsServer {
     final path = r.url.path;
 
     if (path.endsWith('/api/dashboard')) return ok(dashboardJson);
+    // Turning Master mode on or off always works here. The app shell tests cover a refused password.
+    if (path.endsWith('/api/master-mode')) return http.Response('', 204);
     if (path.endsWith('/api/buildings')) return ok(buildingsJson);
     if (path.endsWith('/api/boxes')) return ok({'boxes': <Object>[]});
     if (path.endsWith('/api/settings')) {
-      return ok({'alertThresholdDays': 180, 'idleTimeoutMinutes': 5, 'sessionTokenHours': 12, 'deviceTokenDays': 90});
+      return ok({
+        'alertThresholdDays': 180,
+        'idleTimeoutMinutes': 5,
+        'sessionTokenHours': 12,
+        'deviceTokenDays': 90,
+        'defaultTabletTheme': 'rift',
+      });
     }
     if (path.endsWith('/api/categories')) {
       return ok({

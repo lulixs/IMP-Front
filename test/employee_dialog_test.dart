@@ -108,7 +108,7 @@ void main() {
       expect(find.text('Name'), findsOneWidget);
       expect(find.text('6-digit PIN'), findsOneWidget);
       expect(find.text('Confirm PIN'), findsOneWidget);
-      expect(find.text('Shown in the sign-in dropdown'), findsOneWidget);
+      expect(find.text('Shown in the sign-in dropdown'), findsNothing, reason: 'the popup has no notes under its fields');
       expect(cancelButton(), findsOneWidget);
       expect(confirmButton('Add employee'), findsOneWidget);
       expect(find.byType(TextField), findsNWidgets(3));
@@ -642,13 +642,11 @@ void main() {
       expect(textOf(tester, confirmField()), isEmpty);
     });
 
-    testWidgets('says that blank keeps the PIN and that a new one signs the employee out', (tester) async {
+    testWidgets('has no notes under its fields', (tester) async {
       await openEdit(tester);
 
-      expect(
-        find.text('Leave both blank to keep the current PIN. A new PIN signs the employee out of every tablet.'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Leave both blank'), findsNothing);
+      expect(find.text('Shown in the sign-in dropdown'), findsNothing);
     });
 
     testWidgets('both PINs blank sends the name and a null PIN, which keeps the PIN', (tester) async {

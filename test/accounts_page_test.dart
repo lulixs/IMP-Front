@@ -18,7 +18,6 @@ class Taps {
   final List<int> edits = [];
   final List<int> deactivates = [];
   final List<int> reactivates = [];
-  int settings = 0;
 }
 
 void main() {
@@ -52,7 +51,6 @@ void main() {
             onDeactivate: (e) => taps.deactivates.add(e.id),
             onReactivate: (e) => taps.reactivates.add(e.id),
             onRetry: () => taps.retries++,
-            onOpenSettings: () => taps.settings++,
           ),
         ),
       ),
@@ -68,14 +66,12 @@ void main() {
   bool enabled(WidgetTester tester, Finder button) => tester.widget<OutlinedButton>(button).onPressed != null;
 
   group('header', () {
-    testWidgets('shows the title and the Master only line', (tester) async {
+    testWidgets('is titled Accounts, like the sidebar item, with no line under it', (tester) async {
       await showPage(tester);
 
-      expect(find.text('Account Management'), findsOneWidget);
-      expect(
-        find.text('Master only. Manage employee accounts.'),
-        findsOneWidget,
-      );
+      expect(find.text('Accounts'), findsOneWidget);
+      expect(find.text('Account Management'), findsNothing);
+      expect(find.textContaining('Manage employee accounts'), findsNothing);
     });
 
     testWidgets('the + button calls onAdd', (tester) async {
@@ -94,48 +90,34 @@ void main() {
     });
   });
 
-  group('Store settings card', () {
-    testWidgets('says the store settings are on the Settings page, with no values of its own', (tester) async {
-      await showPage(tester);
+  testWidgets('has no store settings card, since Store Settings is its own Master page', (tester) async {
+    await showPage(tester);
 
-      expect(find.text('Store settings'), findsOneWidget);
-      expect(find.textContaining('are on the Settings page'), findsOneWidget);
-      expect(find.text('Alert threshold'), findsNothing);
-      expect(find.text('Idle sign-out'), findsNothing);
-      expect(find.widgetWithText(OutlinedButton, 'Change'), findsNothing);
-    });
-
-    testWidgets('Open Settings asks to open the Settings page', (tester) async {
-      final taps = await showPage(tester);
-
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Open Settings'));
-      await tester.pump();
-
-      expect(taps.settings, 1);
-    });
-
-    testWidgets('comes before the note and the employees', (tester) async {
-      await showPage(tester);
-
-      final cardY = tester.getTopLeft(find.text('Store settings')).dy;
-      final noteY = tester.getTopLeft(find.textContaining('Every employee account has the same access')).dy;
-      final firstRowY = tester.getTopLeft(row('Dipper')).dy;
-      expect(cardY, lessThan(noteY));
-      expect(noteY, lessThan(firstRowY));
-    });
+    expect(find.text('Store settings'), findsNothing);
+    expect(find.text('Open Settings'), findsNothing);
   });
 
-  group('note', () {
-    testWidgets('says every account has the same access, and that accounts are deactivated, not deleted', (tester) async {
-      await showPage(tester);
+  testWidgets('has no note above the list', (tester) async {
+    await showPage(tester);
 
-      expect(
-        find.text(
-          'Every employee account has the same access. Accounts are deactivated, not deleted. Edit changes the name or PIN.',
-        ),
-        findsOneWidget,
-      );
-    });
+    expect(find.textContaining('Every employee account has the same access'), findsNothing);
+  });
+
+  testWidgets('at the tablet\'s width, Edit and Deactivate sit side by side on the same line as the name', (
+    tester,
+  ) async {
+    // The page beside the 198 wide sidebar on an 800 wide tablet held upright
+    await showPage(tester, size: const Size(602, 2600));
+
+    final card = row('Mabel');
+    final editButton = find.descendant(of: card, matching: find.widgetWithText(OutlinedButton, 'Edit'));
+    final toggle = find.descendant(of: card, matching: find.widgetWithText(OutlinedButton, 'Deactivate'));
+    final name = find.descendant(of: card, matching: find.text('Mabel'));
+    expect(tester.getCenter(editButton).dy, tester.getCenter(toggle).dy);
+    expect(tester.getTopLeft(toggle).dx, greaterThan(tester.getTopRight(editButton).dx));
+    // Level with the name and sign-in line, not under them
+    expect(tester.getTopLeft(editButton).dy, lessThan(tester.getBottomLeft(name).dy + 30));
+    expect(tester.takeException(), isNull);
   });
 
   group('rows', () {
@@ -159,20 +141,24 @@ void main() {
     testWidgets('an activated employee shows Activated and the last sign-in date as MM/DD/YY', (tester) async {
       await showPage(tester);
 
-      expect(rowText('Mabel', 'Activated · Last sign-in 10/07/26'), findsOneWidget);
-      expect(rowText('Stan', 'Activated · Last sign-in 10/06/26'), findsOneWidget);
+      expect(rowText('Mabel', 'Activated'), findsOneWidget);
+      expect(rowText('Mabel', 'Last sign-in 10/07/26'), findsOneWidget);
+      expect(rowText('Stan', 'Activated'), findsOneWidget);
+      expect(rowText('Stan', 'Last sign-in 10/06/26'), findsOneWidget);
     });
 
     testWidgets('a deactivated employee shows Deactivated and the last sign-in date', (tester) async {
       await showPage(tester);
 
-      expect(rowText('Soos', 'Deactivated · Last sign-in 09/25/26'), findsOneWidget);
+      expect(rowText('Soos', 'Deactivated'), findsOneWidget);
+      expect(rowText('Soos', 'Last sign-in 09/25/26'), findsOneWidget);
     });
 
     testWidgets('an employee who never signed in says so', (tester) async {
       await showPage(tester);
 
-      expect(rowText('Wendy', 'Activated · Never signed in'), findsOneWidget);
+      expect(rowText('Wendy', 'Activated'), findsOneWidget);
+      expect(rowText('Wendy', 'Never signed in'), findsOneWidget);
     });
 
     testWidgets('a deactivated employee who never signed in', (tester) async {
@@ -180,7 +166,8 @@ void main() {
         const EmployeeAccount(id: 9, name: 'Ghost', isActivated: false, lastSignInAt: null),
       ]);
 
-      expect(rowText('Ghost', 'Deactivated · Never signed in'), findsOneWidget);
+      expect(rowText('Ghost', 'Deactivated'), findsOneWidget);
+      expect(rowText('Ghost', 'Never signed in'), findsOneWidget);
     });
 
     testWidgets('the date is shown in the tablet\'s time zone', (tester) async {
@@ -192,7 +179,8 @@ void main() {
         EmployeeAccount(id: 9, name: 'Zone', isActivated: true, lastSignInAt: signedIn),
       ]);
 
-      expect(rowText('Zone', 'Activated · Last sign-in $expected'), findsOneWidget);
+      expect(rowText('Zone', 'Activated'), findsOneWidget);
+      expect(rowText('Zone', 'Last sign-in $expected'), findsOneWidget);
     });
 
     testWidgets('the dot is the text color for activated and faded for deactivated', (tester) async {
@@ -247,12 +235,11 @@ void main() {
       expect(find.byType(AccountRow), findsOneWidget);
     });
 
-    testWidgets('an empty list says there are no employees, and keeps the Store settings card', (tester) async {
+    testWidgets('an empty list says there are no employees', (tester) async {
       await showPage(tester, employees: const []);
 
       expect(find.text('No employees yet. Tap + to add one.'), findsOneWidget);
       expect(find.byType(AccountRow), findsNothing);
-      expect(find.text('Store settings'), findsOneWidget);
     });
 
     testWidgets('an empty list that is still loading does not say there are none', (tester) async {
@@ -448,14 +435,13 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(AccountRow), findsNothing);
-      expect(find.text('Store settings'), findsNothing);
       expect(find.textContaining('Every employee account has the same access'), findsNothing);
     });
 
     testWidgets('keeps the title, and the + button is inactive', (tester) async {
       final taps = await showPage(tester, masterMode: false);
 
-      expect(find.text('Account Management'), findsOneWidget);
+      expect(find.text('Accounts'), findsOneWidget);
       expect(tester.widget<IconButton>(find.byType(IconButton)).onPressed, isNull);
 
       await tester.tap(find.byTooltip('Add employee'), warnIfMissed: false);
@@ -506,13 +492,6 @@ void main() {
       final nameY = tester.getTopLeft(find.descendant(of: row('Mabel'), matching: find.text('Mabel'))).dy;
       final editY = tester.getTopLeft(rowButton('Mabel', 'Edit')).dy;
       expect((editY - nameY).abs(), lessThan(60));
-    });
-
-    testWidgets('the Store settings card fits too', (tester) async {
-      await showPage(tester, size: const Size(400, 2600));
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('Open Settings'), findsOneWidget);
     });
   });
 }

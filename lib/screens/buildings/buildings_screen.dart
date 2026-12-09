@@ -90,6 +90,9 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
   }
 
   Future<void> _remove(BuildingListItem building) async {
+    // Master mode only: the same popup and Master sign-in as the sidebar, then carry on with the removal
+    if (!await askToTurnOnMasterMode(context, widget.session) || !mounted) return;
+
     // The counts on screen may be old (another tablet may have moved boxes), so load the list again first.
     await _load();
     if (!mounted || _error != null) return; // The load failed, and the page already shows why
@@ -121,7 +124,7 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
       if (e.statusCode == 409) {
         await showBoxesInTheWayPopup(
           context,
-          title: '${current.name} cannot be removed',
+          title: 'Cannot remove building',
           message: e.message,
           boxes: boxesInTheWay(e.details),
         );

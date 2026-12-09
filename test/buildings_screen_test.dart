@@ -9,6 +9,7 @@ import 'package:imp_app/api/api_client.dart';
 import 'package:imp_app/api/api_scope.dart';
 import 'package:imp_app/api/auth_api.dart';
 import 'package:imp_app/screens/buildings/buildings_screen.dart';
+import 'package:imp_app/screens/login/master_login_page.dart';
 import 'package:imp_app/session.dart';
 import 'package:imp_app/theme.dart';
 import 'package:imp_app/widgets/app_shell.dart';
@@ -16,7 +17,7 @@ import 'package:imp_app/widgets/boxes_in_the_way.dart';
 
 // The 409 sentence from IMP-Back docs/api/buildings.md
 const inUse =
-    'Boxes still use this building. Move the active boxes to another building. Restore and move the deleted boxes, or delete them permanently.';
+    'Boxes are stored within this building. Move stored boxes to another building in order to proceed.';
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
@@ -66,6 +67,7 @@ void main() {
           409,
         );
       }
+      if (route == 'POST /api/master-mode') return http.Response('', 204);
       if (route.startsWith('DELETE /api/buildings/')) {
         final id = int.parse(request.url.pathSegments.last);
         if (!buildings.any((b) => b['id'] == id)) {
@@ -107,7 +109,11 @@ void main() {
   testWidgets('Shows each building with its box counts (wireframe 11a)', (tester) async {
     await showScreen(tester);
 
-    expect(find.text('Building Management'), findsOneWidget);
+    // Titled like its sidebar item, with no line under the title
+    expect(find.text('Buildings'), findsNWidgets(2));
+    expect(find.text('Building Management'), findsNothing);
+    expect(find.textContaining('Master only'), findsNothing);
+    expect(find.text('Removing buildings is permanent.'), findsOneWidget);
     expect(find.text('Back Garage'), findsOneWidget);
     expect(find.text('0 boxes'), findsOneWidget);
     expect(find.text('Old Annex'), findsOneWidget);
@@ -116,23 +122,50 @@ void main() {
     expect(find.byTooltip('Add building'), findsOneWidget);
   });
 
-  testWidgets('With Master mode off, the list shows but + and Remove are hidden', (tester) async {
+  testWidgets('With Master mode off, the list and Remove show but + is hidden', (tester) async {
     await showScreen(tester, masterMode: false);
 
     expect(find.text('Back Garage'), findsOneWidget);
-    expect(find.text('Remove'), findsNothing);
+    expect(find.text('Remove'), findsNWidgets(2));
     expect(find.byTooltip('Add building'), findsNothing);
     expect(find.text('Turn on Master mode to add or remove buildings.'), findsOneWidget);
   });
 
-  testWidgets('Turning Master mode off while the page is open hides + and Remove', (tester) async {
+  testWidgets('Turning Master mode off while the page is open hides + and keeps Remove', (tester) async {
     final session = await showScreen(tester);
 
     session.masterMode = false;
     await tester.pumpAndSettle();
 
-    expect(find.text('Remove'), findsNothing);
+    expect(find.text('Remove'), findsNWidgets(2));
     expect(find.byTooltip('Add building'), findsNothing);
+  });
+
+  testWidgets('Remove with Master mode off asks to turn it on, and Cancel removes nothing', (tester) async {
+    await showScreen(tester, masterMode: false);
+
+    await tap(tester, removeButtonFor('Back Garage'));
+    expect(find.text('Turn on Master mode?'), findsOneWidget);
+
+    await tap(tester, find.widgetWithText(OutlinedButton, 'Cancel'));
+    expect(find.text('Turn on Master mode?'), findsNothing);
+    expect(find.text('Remove Back Garage?'), findsNothing);
+    expect(requests.where((r) => r.startsWith('DELETE')), isEmpty);
+  });
+
+  testWidgets('Remove with Master mode off goes on to the removal once the Master Account signs in', (tester) async {
+    final session = await showScreen(tester, masterMode: false);
+
+    await tap(tester, removeButtonFor('Back Garage'));
+    await tap(tester, find.text('Turn on'));
+    expect(find.byType(MasterLoginPage), findsOneWidget);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'store@example.org');
+    await tester.enterText(fields.at(1), 'master123');
+    await tap(tester, find.widgetWithText(FilledButton, 'Sign In'));
+
+    expect(session.masterMode, isTrue);
+    expect(find.text('Remove Back Garage?'), findsOneWidget, reason: 'no second tap on Remove');
   });
 
   testWidgets('A failed load shows the server\'s sentence and Try again loads it again', (tester) async {
@@ -250,7 +283,7 @@ void main() {
 
     expect(find.text('Remove Old Annex?'), findsNothing, reason: 'it cannot be removed, so it is not offered');
     expect(requests, contains('DELETE /api/buildings/2'));
-    expect(find.text('Old Annex cannot be removed'), findsOneWidget);
+    expect(find.text('Cannot remove building'), findsOneWidget);
     expect(find.text(inUse), findsOneWidget);
     expect(find.byType(BoxesInTheWayList), findsOneWidget);
     expect(find.text('Box #6398'), findsOneWidget);
@@ -310,7 +343,7 @@ void main() {
     await tap(tester, find.text('Buildings'));
 
     expect(find.byType(BuildingsScreen), findsOneWidget);
-    expect(find.text('Building Management'), findsOneWidget);
+    expect(find.text('Buildings'), findsNWidgets(2));
     expect(find.text('Back Garage'), findsOneWidget);
   });
 }

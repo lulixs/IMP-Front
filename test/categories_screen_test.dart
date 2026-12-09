@@ -12,13 +12,14 @@ import 'package:imp_app/models/category.dart';
 import 'package:imp_app/models/category_list_item.dart';
 import 'package:imp_app/screens/boxes/new_box_page.dart';
 import 'package:imp_app/screens/categories/categories_screen.dart';
+import 'package:imp_app/screens/login/master_login_page.dart';
 import 'package:imp_app/session.dart';
 import 'package:imp_app/theme.dart';
 
 // The sentences from IMP-Back docs/api/categories.md
 const nameTaken = 'A category with this name already exists. Choose another name.';
 const inUse =
-    'Boxes still use this category. Move the active boxes to another category. Restore and move the deleted boxes, or delete them permanently.';
+    'Boxes are stored within this category. Move stored boxes to another category in order to proceed.';
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
@@ -62,6 +63,7 @@ void main() {
       final route = '${request.method} ${request.url.path}';
       requests.add(route);
       if (request.body.isNotEmpty) bodies.add(jsonDecode(request.body));
+      if (route == 'POST /api/master-mode') return http.Response('', 204);
       if (route == 'GET /api/categories') {
         if (failLoads > 0) {
           failLoads--;
@@ -90,6 +92,18 @@ void main() {
       if (request.method == 'DELETE' && request.url.path.startsWith('/api/categories/')) {
         if (deleteReply != null) return deleteReply!;
         final id = int.parse(request.url.pathSegments.last);
+        final c = categories.firstWhere((c) => c['id'] == id);
+        if ((c['activeBoxCount'] as int) + (c['deletedBoxCount'] as int) > 0) {
+          // Like the real server: boxes still use it, so it is refused with the boxes in the way
+          return reply({
+            'error': inUse,
+            'details': {
+              'boxes': [
+                {'id': 6377, 'isDeleted': true},
+              ],
+            },
+          }, 409);
+        }
         categories.removeWhere((c) => c['id'] == id);
         return http.Response('', 204);
       }
@@ -140,15 +154,15 @@ void main() {
     expect(find.text('Coats'), findsOneWidget);
     expect(find.text('🌷'), findsOneWidget);
     expect(find.text('Spring Decor'), findsOneWidget);
-    expect(find.text('0 active boxes'), findsOneWidget);
+    expect(find.text('0 active boxes'), findsNWidgets(2));
     expect(find.byTooltip('New category'), findsOneWidget);
   });
 
-  testWidgets('With Master mode off, every Delete is locked and nothing says "in use"', (tester) async {
+  testWidgets('With Master mode off, every Delete can be tapped and shows a lock', (tester) async {
     await showScreen(tester, masterMode: false);
 
     for (final name in ['Coats', 'Easter Baskets', 'Spring Decor']) {
-      expect(canTap(tester, deleteFor(name)), isFalse, reason: name);
+      expect(canTap(tester, deleteFor(name)), isTrue, reason: name);
       expect(canTap(tester, editFor(name)), isTrue, reason: name);
     }
     expect(locksInRows(), findsNWidgets(3));
@@ -156,25 +170,49 @@ void main() {
     expect(find.textContaining('in use'), findsNothing);
   });
 
-  testWidgets('With Master mode on, a category with any box, even a deleted one, cannot be deleted (08b)',
-      (tester) async {
+  testWidgets('With Master mode on, every Delete can be tapped, with no lock and no "in use" words', (tester) async {
     await showScreen(tester);
 
-    expect(find.text('12 active boxes · in use, cannot be deleted'), findsOneWidget);
-    expect(find.text('0 active boxes · in use, cannot be deleted'), findsOneWidget);
-    expect(canTap(tester, deleteFor('Coats')), isFalse);
-    expect(canTap(tester, deleteFor('Easter Baskets')), isFalse);
-    expect(canTap(tester, deleteFor('Spring Decor')), isTrue);
+    for (final name in ['Coats', 'Easter Baskets', 'Spring Decor']) {
+      expect(canTap(tester, deleteFor(name)), isTrue, reason: name);
+    }
     expect(locksInRows(), findsNothing);
+    expect(find.textContaining('in use'), findsNothing);
   });
 
-  testWidgets('Turning Master mode on while the page is open unlocks Delete', (tester) async {
+  testWidgets('Turning Master mode on while the page is open takes the locks away', (tester) async {
     final session = await showScreen(tester, masterMode: false);
 
     session.masterMode = true;
     await tester.pumpAndSettle();
 
-    expect(canTap(tester, deleteFor('Spring Decor')), isTrue);
+    expect(locksInRows(), findsNothing);
+  });
+
+  testWidgets('Delete with Master mode off asks to turn it on, and Cancel deletes nothing', (tester) async {
+    await showScreen(tester, masterMode: false);
+
+    await tap(tester, deleteFor('Spring Decor'));
+    expect(find.text('Turn on Master mode?'), findsOneWidget);
+    await tap(tester, find.widgetWithText(OutlinedButton, 'Cancel'));
+
+    expect(find.text('Delete Spring Decor permanently?'), findsNothing);
+    expect(requests, ['GET /api/categories']);
+  });
+
+  testWidgets('Delete with Master mode off goes on to the question once the Master Account signs in', (tester) async {
+    final session = await showScreen(tester, masterMode: false);
+
+    await tap(tester, deleteFor('Spring Decor'));
+    await tap(tester, find.text('Turn on'));
+    expect(find.byType(MasterLoginPage), findsOneWidget);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'store@example.org');
+    await tester.enterText(fields.at(1), 'master123');
+    await tap(tester, find.widgetWithText(FilledButton, 'Sign In'));
+
+    expect(session.masterMode, isTrue);
+    expect(find.text('Delete Spring Decor permanently?'), findsOneWidget, reason: 'no second tap on Delete');
   });
 
   testWidgets('A failed load shows the server\'s sentence and Try again loads it again', (tester) async {
@@ -300,7 +338,8 @@ void main() {
     expect(find.text('Delete Spring Decor permanently?'), findsOneWidget);
     await tap(tester, find.text('Delete category'));
 
-    expect(requests, ['GET /api/categories', 'DELETE /api/categories/3', 'GET /api/categories']);
+    // The list loads again before the question, so the counts it asks about are fresh
+    expect(requests, ['GET /api/categories', 'GET /api/categories', 'DELETE /api/categories/3', 'GET /api/categories']);
     expect(find.text('Spring Decor'), findsNothing);
     expect(find.text('2 categories'), findsOneWidget);
   });
@@ -311,7 +350,7 @@ void main() {
     await tap(tester, deleteFor('Spring Decor'));
     await tap(tester, find.text('Cancel'));
 
-    expect(requests, ['GET /api/categories']);
+    expect(requests, ['GET /api/categories', 'GET /api/categories']);
     expect(find.text('Spring Decor'), findsOneWidget);
   });
 
@@ -333,7 +372,7 @@ void main() {
     await tap(tester, deleteFor('Spring Decor'));
     await tap(tester, find.text('Delete category'));
 
-    expect(find.text('Spring Decor cannot be deleted'), findsOneWidget);
+    expect(find.text('Cannot delete category'), findsOneWidget);
     expect(find.text(inUse), findsOneWidget);
     expect(find.text('Box #6377'), findsOneWidget);
     expect(find.text('soft-deleted'), findsOneWidget);
@@ -342,6 +381,17 @@ void main() {
 
     await tap(tester, find.text('OK'));
     expect(requests.last, 'GET /api/categories'); // The list reloads after the popup
+  });
+
+  testWidgets('A category boxes still use skips the question and shows Cannot delete category', (tester) async {
+    await showScreen(tester);
+
+    await tap(tester, deleteFor('Easter Baskets'));
+
+    expect(find.text('Delete Easter Baskets permanently?'), findsNothing);
+    expect(find.text('Cannot delete category'), findsOneWidget);
+    expect(find.text(inUse), findsOneWidget);
+    expect(find.text('Box #6377'), findsOneWidget);
   });
 
   testWidgets('A 404 shows the server\'s sentence above the list and reloads', (tester) async {
@@ -377,7 +427,7 @@ void main() {
     expect(CategoryListItem.fromJson(categories[0]).activeBoxCount, 12);
   });
 
-  // "+ New category" on New Box
+  // Create Category in New Box's category dropdown
 
   Future<void> showNewBox(WidgetTester tester, {Future<Category?> Function()? onNewCategory}) async {
     tester.view.physicalSize = const Size(1400, 1200);
@@ -397,22 +447,55 @@ void main() {
     );
   }
 
-  testWidgets('On New Box, a category added with "+ New category" is chosen in the dropdown', (tester) async {
-    await showNewBox(tester, onNewCategory: () async => const Category(id: 10, name: 'Halloween', symbol: '🎃'));
+  final categoryDropdown = find.byType(DropdownButton<int>).first;
 
-    await tap(tester, find.text('+ New category'));
+  // Opens New Box's category dropdown and picks [item]
+  Future<void> pickCategory(WidgetTester tester, String item) async {
+    await tap(tester, categoryDropdown);
+    await tap(tester, find.text(item).last);
+  }
+
+  testWidgets('On New Box, Create Category is the first, bold item in the category dropdown', (tester) async {
+    await showNewBox(tester, onNewCategory: () async => null);
+
+    final dropdown = tester.widget<DropdownButton<int>>(categoryDropdown);
+    final first = dropdown.items!.first;
+    expect((first.child as Text).data, 'Create Category');
+    expect((first.child as Text).style?.fontWeight, FontWeight.w700);
+    expect(find.text('+ New category'), findsNothing);
+  });
+
+  testWidgets('On New Box, a category made with Create Category is chosen in the dropdown', (tester) async {
+    var asked = 0;
+    await showNewBox(tester, onNewCategory: () async {
+      asked++;
+      return const Category(id: 10, name: 'Halloween', symbol: '🎃');
+    });
+
+    await pickCategory(tester, 'Create Category');
+    expect(asked, 1);
     expect(find.text('🎃 Halloween'), findsOneWidget);
 
-    // It joins the list in name order, after Coats
-    final dropdown = tester.widget<DropdownButton<int>>(find.byType(DropdownButton<int>).first);
-    expect(dropdown.items!.map((i) => i.value), [1, 10]);
+    // It joins the list in name order, after Create Category and Coats
+    final dropdown = tester.widget<DropdownButton<int>>(categoryDropdown);
+    expect(dropdown.items!.map((i) => i.value).skip(1), [1, 10]);
     expect(dropdown.value, 10);
   });
 
-  testWidgets('On New Box, cancelling the popup leaves the dropdown as it was', (tester) async {
+  testWidgets('On New Box, cancelling the popup leaves the category that was chosen', (tester) async {
+    await showNewBox(tester, onNewCategory: () async => null);
+    await pickCategory(tester, 'Coats');
+
+    await pickCategory(tester, 'Create Category');
+
+    expect(tester.widget<DropdownButton<int>>(categoryDropdown).value, 1);
+    expect(find.text('Create Category'), findsNothing, reason: 'never shown as the choice');
+  });
+
+  testWidgets('On New Box, cancelling with nothing chosen leaves the dropdown empty', (tester) async {
     await showNewBox(tester, onNewCategory: () async => null);
 
-    await tap(tester, find.text('+ New category'));
+    await pickCategory(tester, 'Create Category');
 
     expect(find.text('Choose a category'), findsOneWidget);
   });

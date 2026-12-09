@@ -30,7 +30,7 @@ class DashboardView extends StatelessWidget {
     }
     final categories = data.categories.length;
     return '$boxes racked ${boxes == 1 ? 'box' : 'boxes'} in '
-        '$categories ${categories == 1 ? 'category' : 'categories'}.';
+        '$categories ${categories == 1 ? 'category' : 'categories'}';
   }
 
   @override

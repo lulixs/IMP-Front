@@ -40,8 +40,9 @@ class PressFill extends StatefulWidget {
 }
 
 class _PressFillState extends State<PressFill> with TickerProviderStateMixin {
-  // 0 is no circle, 1 is a circle that covers the whole button
-  late final _fill = AnimationController(vsync: this, duration: const Duration(milliseconds: 100));
+  // 0 is no circle, 1 is a circle that covers the whole button. Short, since the page only opens once it is full.
+  // It starts at the touch, so an ordinary tap is usually full by the time the finger lifts.
+  late final _fill = AnimationController(vsync: this, duration: const Duration(milliseconds: 60));
 
   // 1 while pressed, fading to 0 after the button acts
   late final _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 220), value: 1);

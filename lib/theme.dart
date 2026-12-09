@@ -3,17 +3,22 @@ import 'package:flutter/material.dart';
 /// The themes each employee can pick on the Settings page (IMP-Back docs/api/preferences.md). Each is built from
 /// five colors, darkest to lightest, plus white, with tints and shades of those five for lines and quiet text, and red
 /// only for Delete: Rift (the logo's colors, and the default), Nord (Nord), and Core (Macchiato mauves). All three
-/// have a dark sidebar and a light page. Their dark and darker versions come later. The Settings page lists them in
-/// this order.
+/// have a dark sidebar and a light page, and a dark version ([dark]) for the Master sign-in. Their full dark and
+/// darker themes come later. The Settings page lists them in this order.
 enum AppTheme {
-  rift('Rift', AppPalette.rift),
-  nord('Nord', AppPalette.nord),
-  core('Core', AppPalette.core);
+  rift('Rift', AppPalette.rift, AppPalette.signedOut),
+  nord('Nord', AppPalette.nord, AppPalette.nordDark),
+  core('Core', AppPalette.core, AppPalette.coreDark);
 
   /// The name shown on the Settings page. The JSON value is [name], lowercase.
   final String label;
   final AppPalette palette;
-  const AppTheme(this.label, this.palette);
+
+  /// The theme turned dark, like the setup and sign-in screens: the darkest color as the page, and cards a step
+  /// lighter. The Master sign-in uses it while an employee is signed in, so it matches the other sign-in screens
+  /// in the employee's own colors. Rift's is the signed-out look.
+  final AppPalette dark;
+  const AppTheme(this.label, this.palette, this.dark);
 
   /// Rift, the default, for anything the app doesn't know, so a newer server can't leave the app without colors.
   static AppTheme fromName(String? name) => values.firstWhere((t) => t.name == name, orElse: () => rift);
@@ -335,6 +340,110 @@ class AppPalette {
     noteBorder: Color(0xFF3F3C50),
     overlay: Color(0x99000000),
     logo: LogoColors(Color(0xFF171732), Color(0xFF441D43), Color(0xFFAE3753), Color(0xFFE5AD82), Color(0xFFF7E4D6)),
+  );
+
+  /// Nord's dark version, for the Master sign-in while a Nord employee is signed in: the same recipe as
+  /// [signedOut], from Nord's five colors.
+  static const nordDark = AppPalette(
+    brightness: Brightness.dark,
+    ink: Color(0xFFECEFF4),
+    onInk: Color(0xFF2E3440),
+    ink2: Color(0xFFB7BBC2),
+    ink3: Color(0xFF9CA0A8),
+    ink4: Color(0xFF7E838C),
+    line: Color(0xFF494E59),
+    field: Color(0xFF5C616B),
+    page: Color(0xFF2E3440),
+    panel: Color(0xFF2E3440),
+    sidebar: Color(0xFF2E3440),
+    sidebarInk: Color(0xFFECEFF4),
+    sidebarMuted: Color(0xFFAAAEB5),
+    sidebarLine: Color(0xFF505660),
+    navOn: Color(0xFF5E81AC),
+    onNavOn: Color(0xFFFFFFFF),
+    userCard: Color(0xFF3B414D),
+    soft: Color(0xFF3B414D),
+    barLine: Color(0xFF505660),
+    pressShade: Color(0x26ECEFF4),
+    card: Color(0xFF393F4B),
+    fieldFill: Color(0xFF2E3440),
+    focus: Color(0xFF5E83CC),
+    accent: Color(0xFF5E81AC),
+    onAccent: Color(0xFFFFFFFF),
+    tag: Color(0xFF434C5E),
+    onTag: Color(0xFFECEFF4),
+    full: Color(0xFF434C5E),
+    onFull: Color(0xFFECEFF4),
+    half: Color(0xFF88C0D0),
+    onHalf: Color(0xFF2E3440),
+    barEmpty: Color(0xFF4A505B),
+    barBorder: Color(0xFF636872),
+    alert: Color(0xFF5E81AC),
+    onAlert: Color(0xFFFFFFFF),
+    error: Color(0xFF88C0D0),
+    onError: Color(0xFF2E3440),
+    danger: Color(0xFFD76868),
+    dangerLine: Color(0xFF80212C),
+    button: Color(0xFF414752),
+    avatar: Color(0xFF5E81AC),
+    avatarBorder: Color(0xFF5E81AC),
+    avatarText: Color(0xFFFFFFFF),
+    note: Color(0xFF3D434E),
+    noteBorder: Color(0xFF505660),
+    overlay: Color(0x99000000),
+    logo: LogoColors(Color(0xFF2E3440), Color(0xFF434C5E), Color(0xFF5E81AC), Color(0xFF88C0D0), Color(0xFFECEFF4)),
+  );
+
+  /// Core's dark version, for the Master sign-in while a Core employee is signed in: the same recipe as
+  /// [signedOut], from Core's five colors.
+  static const coreDark = AppPalette(
+    brightness: Brightness.dark,
+    ink: Color(0xFFF4F0F9),
+    onInk: Color(0xFF1E2030),
+    ink2: Color(0xFFB8B6C1),
+    ink3: Color(0xFF9A99A5),
+    ink4: Color(0xFF787784),
+    line: Color(0xFF3C3D4C),
+    field: Color(0xFF515260),
+    page: Color(0xFF1E2030),
+    panel: Color(0xFF1E2030),
+    sidebar: Color(0xFF1E2030),
+    sidebarInk: Color(0xFFF4F0F9),
+    sidebarMuted: Color(0xFFA9A7B3),
+    sidebarLine: Color(0xFF454554),
+    navOn: Color(0xFF8358BC),
+    onNavOn: Color(0xFFFFFFFF),
+    userCard: Color(0xFF2D2F3E),
+    soft: Color(0xFF2D2F3E),
+    barLine: Color(0xFF454554),
+    pressShade: Color(0x26F4F0F9),
+    card: Color(0xFF2B2C3C),
+    fieldFill: Color(0xFF1E2030),
+    focus: Color(0xFF5E6ACC),
+    accent: Color(0xFF8358BC),
+    onAccent: Color(0xFFFFFFFF),
+    tag: Color(0xFF463A6E),
+    onTag: Color(0xFFF4F0F9),
+    full: Color(0xFF463A6E),
+    onFull: Color(0xFFF4F0F9),
+    half: Color(0xFFC8B6E0),
+    onHalf: Color(0xFF1E2030),
+    barEmpty: Color(0xFF3E3F4E),
+    barBorder: Color(0xFF5A5A68),
+    alert: Color(0xFF8358BC),
+    onAlert: Color(0xFFFFFFFF),
+    error: Color(0xFFC8B6E0),
+    onError: Color(0xFF1E2030),
+    danger: Color(0xFFD76868),
+    dangerLine: Color(0xFF80212C),
+    button: Color(0xFF333544),
+    avatar: Color(0xFF8358BC),
+    avatarBorder: Color(0xFF8358BC),
+    avatarText: Color(0xFFFFFFFF),
+    note: Color(0xFF2F3140),
+    noteBorder: Color(0xFF454554),
+    overlay: Color(0x99000000),
+    logo: LogoColors(Color(0xFF1E2030), Color(0xFF463A6E), Color(0xFF8358BC), Color(0xFFC8B6E0), Color(0xFFF4F0F9)),
   );
 }
 

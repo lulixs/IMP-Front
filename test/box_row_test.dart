@@ -41,6 +41,12 @@ void main() {
     expect(pillColor(tester, '40 days stored'), isNot(AppColors.alert));
   });
 
+  testWidgets('The location is the building, then the shelf letter and level as G-2', (tester) async {
+    await showRow(tester, box(building: 'Warehouse', letter: 'G', level: 2));
+
+    expect(find.text('Warehouse · G-2'), findsOneWidget);
+  });
+
   testWidgets('One day says day, not days, in the pill too', (tester) async {
     await showRow(tester, Box.fromJson({...boxJson(days: 1), 'storedTooLong': true}));
 

@@ -1,10 +1,46 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imp_app/appearance.dart';
 import 'package:imp_app/models/preferences.dart';
+import 'package:imp_app/models/store_settings.dart';
 import 'package:imp_app/theme.dart';
 
 void main() {
-  tearDown(appearance.reset);
+  tearDown(() {
+    appearance.reset();
+    appearance.useDefaultTabletTheme(AppTheme.rift);
+  });
+
+  group('StoreSettings', () {
+    const json = {
+      'alertThresholdDays': 180,
+      'idleTimeoutMinutes': 5,
+      'sessionTokenHours': 12,
+      'deviceTokenDays': 90,
+      'defaultTabletTheme': 'nord',
+    };
+
+    test('Reads and sends the default tablet theme in lowercase, like the other settings', () {
+      final settings = StoreSettings.fromJson(json);
+
+      expect(settings.defaultTabletTheme, AppTheme.nord);
+      expect(settings.toJson(), json);
+    });
+
+    test('An unknown default tablet theme is Rift', () {
+      expect(StoreSettings.fromJson({...json, 'defaultTabletTheme': 'pink'}).defaultTabletTheme, AppTheme.rift);
+    });
+
+    test('A reply with no default tablet theme can\'t be read, so an older server is never taken for Rift', () {
+      expect(() => StoreSettings.fromJson({...json}..remove('defaultTabletTheme')), throwsA(isA<TypeError>()));
+    });
+
+    test('A different default tablet theme is a different value, so Save settings sees the change', () {
+      final settings = StoreSettings.fromJson(json);
+
+      expect(settings.copyWith(defaultTabletTheme: AppTheme.core), isNot(settings));
+      expect(settings.copyWith(defaultTabletTheme: AppTheme.nord), settings);
+    });
+  });
 
   group('BoxNumberFormat', () {
     test('Short writes the number as it is', () {
@@ -40,6 +76,35 @@ void main() {
   });
 
   group('Appearance', () {
+    test('The default tablet theme turns the signed-out screens to its dark version at once', () {
+      appearance.reset();
+
+      appearance.useDefaultTabletTheme(AppTheme.core);
+
+      expect(appearance.defaultTabletTheme, AppTheme.core);
+      expect(AppColors.page, AppPalette.coreDark.page);
+    });
+
+    test('A signed-in employee keeps their theme, and the new default tablet theme shows at sign-out', () {
+      appearance.apply(Preferences.defaults);
+
+      appearance.useDefaultTabletTheme(AppTheme.nord);
+      expect(AppColors.page, AppPalette.rift.page);
+
+      appearance.reset();
+      expect(AppColors.page, AppPalette.nordDark.page);
+    });
+
+    test('The Master sign-in uses the employee\'s dark theme, not the default tablet theme', () {
+      appearance.useDefaultTabletTheme(AppTheme.nord);
+      appearance.apply(const Preferences(theme: AppTheme.core, boxNumberFormat: BoxNumberFormat.short));
+
+      appearance.useDark();
+      expect(AppColors.page, AppPalette.coreDark.page);
+      appearance.endDark();
+      expect(AppColors.page, AppPalette.core.page);
+    });
+
     test('Applying preferences changes the colors and box numbers, and reset puts back the signed-out look', () {
       appearance.apply(const Preferences(theme: AppTheme.nord, boxNumberFormat: BoxNumberFormat.padded));
 

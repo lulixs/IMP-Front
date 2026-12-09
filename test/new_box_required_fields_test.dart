@@ -66,6 +66,17 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('The form keeps its wording short', (tester) async {
+    await showPage(tester);
+
+    expect(find.text('A box is given a unique ID and QR code upon creation'), findsOneWidget);
+    expect(find.text('Fields can be changed after creation. New boxes begin racked.'), findsOneWidget);
+    expect(find.text('e.g. A, AB, XYZ'), findsOneWidget);
+    expect(find.textContaining('Defaults to today'), findsNothing);
+    expect(find.textContaining('uppercase letters'), findsNothing);
+    expect(find.textContaining('Anything staff should know'), findsNothing);
+  });
+
   testWidgets('no reasons show before anything is tapped', (tester) async {
     await showPage(tester);
     for (final reason in reasons.values) {
